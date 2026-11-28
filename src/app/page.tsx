@@ -10,6 +10,8 @@ import {
   ExternalLink,
   ScrollText,
   Search,
+  Globe,
+  BookMarked,
 } from "lucide-react";
 import { dbAll, dbGet } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -18,22 +20,64 @@ import { BookCoverImage } from "@/components/BookCoverImage";
 
 export const dynamic = "force-dynamic";
 
+const HEADER_ARCHIVE_LINKS = [
+  {
+    label: "Google Books",
+    href: "https://www.google.com/search?tbm=bks&q=Panitikang+Pilipino+Tagalog",
+  },
+  {
+    label: "Tagalog Wikisource",
+    href: "https://tl.wikisource.org/wiki/Unang_Pahina",
+  },
+  {
+    label: "Project Gutenberg",
+    href: "https://www.gutenberg.org/ebooks/search/?query=Tagalog",
+  },
+  {
+    label: "Internet Archive",
+    href: "https://archive.org/search?query=subject%3A%22Tagalog%22",
+  },
+  {
+    label: "Open Library",
+    href: "https://openlibrary.org/search?q=Tagalog+literature",
+  },
+];
+
+const HERO_QUICK_LINKS = [
+  {
+    label: "Kasaysayan sa Google",
+    href: "https://www.google.com/search?q=Kasaysayan+ng+Panitikang+Pilipino",
+  },
+  {
+    label: "Mga Akda ni José Rizal",
+    href: "https://www.google.com/search?q=Jose+Rizal+Noli+Me+Tangere+El+Filibusterismo",
+  },
+  {
+    label: "Francisco Balagtas",
+    href: "https://www.google.com/search?q=Francisco+Balagtas+Florante+at+Laura",
+  },
+];
+
 const GOOGLE_CURIOSITY_TOPICS = [
   {
     eyebrow: "Kasaysayan ng Panitikan",
     title: "Mula sa Baybayin Hanggang Limbagan",
     summary:
       "Bago pa man dumating ang mga aklat na nakalimbag, ipinapasa na ng ating mga ninuno ang mga epiko, bugtong, at alamat sa pamamagitan ng pasalitang tradisyon at sinaunang sulat-Baybayin.",
-    ctaLabel: "Tuklasin ang detalye sa Google",
+    ctaLabel: "Tuklasin sa Google",
     href: "https://www.google.com/search?q=Kasaysayan+ng+Panitikang+Pilipino+Baybayin",
+    secondaryLabel: "Sanggunian sa Tagalog Wikisource",
+    secondaryHref: "https://tl.wikisource.org/wiki/Kategorya:Panitikan",
   },
   {
     eyebrow: "Mga Nobelang Makabayan",
     title: "Paano Binago ng Noli at Fili ang Pilipinas?",
     summary:
       "Alamin ang makasaysayang konteksto sa likod ng pagkakasulat nina Dr. José Rizal at ng mga unang salin sa Tagalog nina Pascual H. Poblete at Patricio Mariano na gumising sa diwang makabayan.",
-    ctaLabel: "Alamin sa Google ang kasaysayan",
+    ctaLabel: "Alamin sa Google",
     href: "https://www.google.com/search?q=Jose+Rizal+Noli+Me+Tangere+El+Filibusterismo+Pascual+Poblete",
+    secondaryLabel: "Basahin sa Project Gutenberg",
+    secondaryHref: "https://www.gutenberg.org/ebooks/author/2183",
   },
   {
     eyebrow: "Awit, Korido, at Tula",
@@ -42,6 +86,8 @@ const GOOGLE_CURIOSITY_TOPICS = [
       "Tuklasin kung paano ginamit ni Balagtas ang talinghaga sa Kahariang Albanya sa Florante at Laura upang ipahayag ang pag-ibig sa bayan, katarungan, at kagandahang-asal.",
     ctaLabel: "Magbasa pa sa Google",
     href: "https://www.google.com/search?q=Francisco+Balagtas+Florante+at+Laura+kahalagahan",
+    secondaryLabel: "Edisyon sa Project Gutenberg",
+    secondaryHref: "https://www.gutenberg.org/ebooks/15845",
   },
   {
     eyebrow: "Pampublikong Aklatan sa Google",
@@ -50,6 +96,41 @@ const GOOGLE_CURIOSITY_TOPICS = [
       "Nais mo bang masilayan ang iba pang biblio-rekord, lumang edisyon, at sanggunian tungkol sa mga manunulat na Pilipino mula noong ika-19 at ika-20 siglo?",
     ctaLabel: "Galugarin sa Google Books",
     href: "https://www.google.com/search?tbm=bks&q=Panitikang+Pilipino+Tagalog",
+    secondaryLabel: "Suriin sa Internet Archive",
+    secondaryHref: "https://archive.org/search?query=Philippine+literature+Tagalog",
+  },
+];
+
+const EXTERNAL_LITERARY_GUIDES = [
+  {
+    source: "Google Search",
+    title: "Sulat-Baybayin at Sinaunang Panitikan",
+    href: "https://www.google.com/search?q=Sulat+Baybayin+Panitikang+Pilipino",
+  },
+  {
+    source: "Google Books",
+    title: "Mga Aklat na Tagalog noong Ika-19 na Siglo",
+    href: "https://www.google.com/search?tbm=bks&q=Tagalog+novels+poetry+Philippines",
+  },
+  {
+    source: "Tagalog Wikisource",
+    title: "Libreng Mga Akdang Pampublikong Domain",
+    href: "https://tl.wikisource.org/wiki/Unang_Pahina",
+  },
+  {
+    source: "Project Gutenberg",
+    title: "Koleksiyon ng Mga E-Book sa Wikang Tagalog",
+    href: "https://www.gutenberg.org/ebooks/search/?query=Tagalog",
+  },
+  {
+    source: "Internet Archive",
+    title: "Mga Na-scan na Pahina at Lumang Edisyon",
+    href: "https://archive.org/search?query=subject%3A%22Tagalog%22",
+  },
+  {
+    source: "Open Library",
+    title: "Katalogo ng Mga Manunulat na Pilipino",
+    href: "https://openlibrary.org/search?q=Philippine+literature",
   },
 ];
 
@@ -89,43 +170,106 @@ export default async function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF6EE] dark:bg-[#0B1322]">
-      {/* Itaas na Nabigasyon */}
-      <header className="sticky top-0 z-30 bg-[#FAF6EE]/95 dark:bg-[#0B1322]/95 backdrop-blur-md border-b border-[#E5DCCB] dark:border-[#243554]">
-        <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <AppLogo href="/" />
-          <div className="flex items-center gap-2.5">
-            {user ? (
-              <Link
-                href={portalHref}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2 text-sm sm:text-base font-semibold text-white transition-colors shadow-sm"
+      {/* Itaas na Nabigasyon at Malikhaing Ribbon */}
+      <header className="sticky top-0 z-30 shadow-xs">
+        <div className="bg-[#142642] dark:bg-[#08101E] text-[#E8EEF6] border-b border-[#C68B2C]/30">
+          <div className="w-full px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-[#E5A93C] font-medium">
+              <Globe className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">
+                Opisyal na Katuwang ng mga Pampublikong Arkibo at Sanggunian Online
+              </span>
+              <span className="sm:hidden">Pampublikong Arkibo at Sanggunian</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {HEADER_ARCHIVE_LINKS.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-medium text-[#D3DFEE] hover:text-[#E5A93C] transition-colors"
+                >
+                  {item.label}
+                  <ExternalLink className="w-2.5 h-2.5 opacity-80" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#FAF6EE]/95 dark:bg-[#0B1322]/95 backdrop-blur-md border-b border-[#E5DCCB] dark:border-[#243554]">
+          <div className="w-full px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
+            <AppLogo href="/" />
+
+            <nav
+              aria-label="Nabigasyon ng Pahina"
+              className="hidden lg:flex items-center gap-1 rounded-full bg-white/80 dark:bg-[#131E33]/80 border border-[#E5DCCB] dark:border-[#243554] px-2 py-1 shadow-xs"
+            >
+              <a
+                href="#tampok"
+                className="rounded-full px-3 py-1 text-xs font-semibold text-[#142642] dark:text-[#E8EEF6] hover:bg-[#EFE7D8] dark:hover:bg-[#1E3A5F] transition-colors inline-flex items-center gap-1.5"
               >
-                Buksan ang Portal ng {user.role === "admin" ? "Tagapangasiwa" : "Mag-aaral"}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            ) : (
-              <>
+                <BookMarked className="w-3.5 h-3.5 text-[#C68B2C]" />
+                Tampok na Aklat
+              </a>
+              <a
+                href="#mga-tampok"
+                className="rounded-full px-3 py-1 text-xs font-semibold text-[#142642] dark:text-[#E8EEF6] hover:bg-[#EFE7D8] dark:hover:bg-[#1E3A5F] transition-colors"
+              >
+                Mga Kakayahan
+              </a>
+              <a
+                href="#kasaysayan"
+                className="rounded-full px-3 py-1 text-xs font-semibold text-[#142642] dark:text-[#E8EEF6] hover:bg-[#EFE7D8] dark:hover:bg-[#1E3A5F] transition-colors"
+              >
+                Kasaysayan at Google
+              </a>
+              <a
+                href="#mga-kategorya"
+                className="rounded-full px-3 py-1 text-xs font-semibold text-[#142642] dark:text-[#E8EEF6] hover:bg-[#EFE7D8] dark:hover:bg-[#1E3A5F] transition-colors"
+              >
+                Mga Kategorya
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              {user ? (
                 <Link
-                  href="/login"
-                  className="rounded-xl px-4 py-2 text-sm sm:text-base font-semibold text-[#142642] dark:text-[#F4EFE6] hover:bg-[#EFE7D8] dark:hover:bg-[#1A2842] transition-colors"
+                  href={portalHref}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-3 py-1.5 text-xs font-semibold text-white transition-colors shadow-xs"
                 >
-                  Mag-sign In
+                  Portal ng {user.role === "admin" ? "Tagapangasiwa" : "Mag-aaral"}
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2 text-sm sm:text-base font-semibold text-white transition-colors shadow-sm"
-                >
-                  Pagpaparehistro ng Mag-aaral
-                </Link>
-              </>
-            )}
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#142642] dark:text-[#F4EFE6] hover:bg-[#EFE7D8] dark:hover:bg-[#1A2842] transition-colors"
+                  >
+                    Mag-sign In
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-3 py-1.5 text-xs font-semibold text-white transition-colors shadow-xs"
+                  >
+                    Pagpaparehistro ng Mag-aaral
+                  </Link>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>
 
       <main className="flex-1 flex flex-col">
-        {/* Seksyon 1: Pangunahing Bahagi (Hero) */}
-        <section className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#FAF6EE] dark:bg-[#0B1322]">
-          <div className="w-full px-4 sm:px-6 py-10 lg:py-14 grid lg:grid-cols-12 gap-8 items-stretch">
+        {/* Seksyon 1: Pangunahing Bahagi (Hero + Apat na Pabalat) */}
+        <section
+          id="tampok"
+          className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#FAF6EE] dark:bg-[#0B1322]"
+        >
+          <div className="w-full px-4 sm:px-6 pt-10 pb-12 lg:pt-14 lg:pb-16 grid lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col justify-between gap-6">
               <div className="space-y-4">
                 <div className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#263858] px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-[#B4781A] dark:text-[#E5A93C] shadow-xs">
@@ -163,9 +307,28 @@ export default async function LandingPage() {
                     {user ? "Galugarin ang mga Aklat" : "Mag-sign In Bilang Miyembro"}
                   </Link>
                 </div>
+
+                {/* Dagdag na Mabilisang Link Online */}
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-xs sm:text-sm">
+                  <span className="font-semibold text-[#526074] dark:text-[#9FB0C7]">
+                    Alamin sa Google:
+                  </span>
+                  {HERO_QUICK_LINKS.map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#263858] hover:border-[#C68B2C] px-3 py-1 font-medium text-[#142642] dark:text-[#E5A93C] transition-colors"
+                    >
+                      {link.label}
+                      <ExternalLink className="w-3 h-3 text-[#C68B2C]" />
+                    </a>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-3 gap-4 pt-2">
                 <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4 shadow-xs">
                   <p className="text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#E5A93C]">
                     {stats.books_count}
@@ -193,15 +356,17 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            {/* Mga Tampok na Pabalat */}
-            <div className="lg:col-span-5 grid sm:grid-cols-2 gap-4">
-              {featuredBooks.slice(0, 4).map((b) => (
+            {/* Tanghalan ng Apat na Pabalat ng Aklat */}
+            <div className="lg:col-span-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-4">
+              {featuredBooks.slice(0, 4).map((b, idx) => (
                 <Link
                   key={b.id}
                   href={user ? `/books/${b.id}` : "/login"}
-                  className="group flex gap-3.5 rounded-2xl overflow-hidden bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-3.5 shadow-sm hover:shadow-md hover:border-[#C68B2C] transition-all items-center"
+                  className={`group rounded-2xl overflow-hidden bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] shadow-md hover:shadow-xl hover:border-[#C68B2C] transition-all ${
+                    idx % 2 === 1 ? "lg:translate-y-4" : ""
+                  }`}
                 >
-                  <div className="w-22 aspect-[2/3] rounded-xl overflow-hidden shrink-0 bg-[#EFE7D8] dark:bg-[#192842]">
+                  <div className="aspect-[2/3] overflow-hidden bg-[#EFE7D8] dark:bg-[#192842]">
                     <BookCoverImage
                       src={b.cover_url}
                       title={b.title}
@@ -209,18 +374,12 @@ export default async function LandingPage() {
                       className="w-full h-full group-hover:scale-105 transition-transform duration-300"
                     />
                   </div>
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#B4781A] dark:text-[#E5A93C]">
+                  <div className="p-3.5">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#B4781A] dark:text-[#E5A93C]">
                       {b.genre_name}
                     </p>
-                    <p className="font-serif-literary text-base font-bold text-[#172030] dark:text-[#F4EFE6] line-clamp-2 leading-snug">
+                    <p className="font-serif-literary text-sm font-bold text-[#172030] dark:text-[#F4EFE6] line-clamp-1 mt-0.5">
                       {b.title}
-                    </p>
-                    <p className="text-xs sm:text-sm text-[#526074] dark:text-[#9FB0C7] line-clamp-1">
-                      {b.author}
-                    </p>
-                    <p className="text-xs sm:text-sm font-semibold text-[#142642] dark:text-[#E5A93C] inline-flex items-center gap-1 pt-0.5">
-                      Basahin <ArrowRight className="w-3.5 h-3.5" />
                     </p>
                   </div>
                 </Link>
@@ -230,7 +389,10 @@ export default async function LandingPage() {
         </section>
 
         {/* Seksyon 2: Mga Kakayahan ng Plataporma */}
-        <section className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#F3ECE0]/70 dark:bg-[#0E1728]">
+        <section
+          id="mga-tampok"
+          className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#F3ECE0]/70 dark:bg-[#0E1728]"
+        >
           <div className="w-full px-4 sm:px-6 py-10 lg:py-14 space-y-6">
             <div className="space-y-1.5">
               <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-[#B4781A] dark:text-[#E5A93C]">
@@ -246,52 +408,115 @@ export default async function LandingPage() {
             </div>
 
             <div className="grid md:grid-cols-3 gap-5">
-              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs">
-                <div className="w-11 h-11 rounded-xl bg-[#142642] text-[#E5A93C] flex items-center justify-center mb-4">
-                  <BookOpen className="w-5 h-5" />
+              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs flex flex-col justify-between gap-4">
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-[#142642] text-[#E5A93C] flex items-center justify-center mb-4">
+                    <BookOpen className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+                    Masining na Online Reader
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
+                    Iangkop ang laki ng teksto, espasyo ng linya, maliwanag o madilim na tema, mga
+                    bookmark, at awtomatikong magpatuloy mula sa iyong huling kabanata at posisyon.
+                  </p>
                 </div>
-                <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-                  Masining na Online Reader
-                </h3>
-                <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
-                  Iangkop ang laki ng teksto, espasyo ng linya, maliwanag o madilim na tema, mga
-                  bookmark, at awtomatikong magpatuloy mula sa iyong huling kabanata at posisyon.
-                </p>
+                <Link
+                  href={user ? portalHref : "/register"}
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#142642] dark:text-[#E5A93C] hover:underline"
+                >
+                  Subukan ang Online Reader <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs">
-                <div className="w-11 h-11 rounded-xl bg-[#C68B2C] text-white flex items-center justify-center mb-4">
-                  <Library className="w-5 h-5" />
+              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs flex flex-col justify-between gap-4">
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-[#C68B2C] text-white flex items-center justify-center mb-4">
+                    <Library className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+                    Beripikadong Pampublikong Arkibo
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
+                    Ang bawat babasahin ay sinuri mula sa{" "}
+                    <a
+                      href="https://www.gutenberg.org/ebooks/search/?query=Tagalog"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#B4781A] dark:text-[#E5A93C] underline underline-offset-2"
+                    >
+                      Project Gutenberg
+                    </a>
+                    ,{" "}
+                    <a
+                      href="https://archive.org/search?query=subject%3A%22Tagalog%22"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#B4781A] dark:text-[#E5A93C] underline underline-offset-2"
+                    >
+                      Internet Archive
+                    </a>
+                    ,{" "}
+                    <a
+                      href="https://tl.wikisource.org/wiki/Unang_Pahina"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#B4781A] dark:text-[#E5A93C] underline underline-offset-2"
+                    >
+                      Tagalog Wikisource
+                    </a>
+                    , at{" "}
+                    <a
+                      href="https://openlibrary.org/search?q=Tagalog+literature"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#B4781A] dark:text-[#E5A93C] underline underline-offset-2"
+                    >
+                      Open Library
+                    </a>{" "}
+                    na may malinaw na pagkilala sa karapatang-ari.
+                  </p>
                 </div>
-                <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-                  Beripikadong Pampublikong Arkibo
-                </h3>
-                <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
-                  Ang bawat babasahin ay sinuri mula sa Project Gutenberg, Internet Archive, Tagalog
-                  Wikisource, at Open Library na may malinaw na pagkilala sa karapatang-ari at
-                  pinagmulan.
-                </p>
+                <a
+                  href="https://www.google.com/search?tbm=bks&q=Panitikang+Pilipino"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#142642] dark:text-[#E5A93C] hover:underline"
+                >
+                  Maghanap sa Google Books <ExternalLink className="w-4 h-4 text-[#C68B2C]" />
+                </a>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs">
-                <div className="w-11 h-11 rounded-xl bg-[#1E3A5F] text-[#FAF6EE] flex items-center justify-center mb-4">
-                  <GraduationCap className="w-5 h-5" />
+              <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 shadow-xs flex flex-col justify-between gap-4">
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-[#1E3A5F] text-[#FAF6EE] flex items-center justify-center mb-4">
+                    <GraduationCap className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+                    Aklatan ng Mag-aaral at Hiling na Aklat
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
+                    Ayusin ang iyong sariling istante ng mga aklat, subaybayan ang oras ng
+                    pagbabasa, magsulat ng 5-bituing pagsusuri, at magmungkahi ng mga nawawalang
+                    akdang Pilipino sa mga tagapangasiwa.
+                  </p>
                 </div>
-                <h3 className="font-serif-literary text-lg sm:text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-                  Aklatan ng Mag-aaral at Hiling na Aklat
-                </h3>
-                <p className="text-sm sm:text-base text-[#526074] dark:text-[#9FB0C7] mt-2 leading-relaxed">
-                  Ayusin ang iyong sariling istante ng mga aklat, subaybayan ang oras ng pagbabasa,
-                  magsulat ng 5-bituing pagsusuri, at magmungkahi ng mga nawawalang akdang Pilipino
-                  sa mga tagapangasiwa.
-                </p>
+                <Link
+                  href={user ? "/student/requests" : "/login"}
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-[#142642] dark:text-[#E5A93C] hover:underline"
+                >
+                  Magmungkahi ng Aklat <ArrowRight className="w-4 h-4" />
+                </Link>
               </div>
             </div>
           </div>
         </section>
 
         {/* Seksyon 3: Karagdagang Impormasyon at mga Link sa Google */}
-        <section className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#FAF6EE] dark:bg-[#0B1322]">
+        <section
+          id="kasaysayan"
+          className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#FAF6EE] dark:bg-[#0B1322]"
+        >
           <div className="w-full px-4 sm:px-6 py-10 lg:py-14 space-y-6">
             <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 space-y-6 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -306,8 +531,8 @@ export default async function LandingPage() {
                   <p className="text-base sm:text-[17px] text-[#526074] dark:text-[#9FB0C7] leading-relaxed">
                     Ang pangalang <strong>SalinTala</strong> ay hango sa pagsasalin at pagtatala ng
                     mga kuwentong Pilipino upang hindi mabaon sa limot ang karunungan ng nakaraan.
-                    Narito ang ilang kaalamang may direktang link sa Google upang lalong mapukaw ang
-                    iyong kuryosidad bago magsimulang magbasa:
+                    Narito ang ilang kaalamang may direktang link sa Google at mga pampublikong
+                    arkibo upang lalong mapukaw ang iyong kuryosidad bago magsimulang magbasa:
                   </p>
                 </div>
                 <a
@@ -339,19 +564,58 @@ export default async function LandingPage() {
                         {topic.summary}
                       </p>
                     </div>
-                    <div>
+                    <div className="space-y-1.5 pt-2 border-t border-[#E5DCCB] dark:border-[#243554]">
                       <a
                         href={topic.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#142642] dark:text-[#E5A93C] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-sm font-bold text-[#142642] dark:text-[#E5A93C] hover:underline"
                       >
                         {topic.ctaLabel}
-                        <ExternalLink className="w-4 h-4 text-[#C68B2C]" />
+                        <ExternalLink className="w-3.5 h-3.5 text-[#C68B2C]" />
                       </a>
+                      <div>
+                        <a
+                          href={topic.secondaryHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#526074] dark:text-[#9FB0C7] hover:text-[#B4781A] dark:hover:text-[#E5A93C] hover:underline"
+                        >
+                          {topic.secondaryLabel}
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Karagdagang Direktoryo ng Mga Hyperlink */}
+              <div className="rounded-2xl bg-[#FAF6EE] dark:bg-[#0E182A] border border-[#E5DCCB] dark:border-[#243554] p-5 space-y-3">
+                <p className="text-sm font-bold text-[#142642] dark:text-[#E5A93C]">
+                  Mga Direktang Sanggunian at Babasahin Online:
+                </p>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {EXTERNAL_LITERARY_GUIDES.map((guide) => (
+                    <a
+                      key={guide.title}
+                      href={guide.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#263858] hover:border-[#C68B2C] px-4 py-3 flex items-center justify-between gap-3 transition-colors group"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#B4781A] dark:text-[#E5A93C]">
+                          {guide.source}
+                        </p>
+                        <p className="text-sm font-semibold text-[#172030] dark:text-[#F4EFE6] truncate group-hover:text-[#B4781A] dark:group-hover:text-[#E5A93C]">
+                          {guide.title}
+                        </p>
+                      </div>
+                      <ExternalLink className="w-4 h-4 text-[#C68B2C] shrink-0" />
+                    </a>
+                  ))}
+                </div>
               </div>
 
               <div className="rounded-2xl bg-[#142642] text-[#FAF6EE] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -378,7 +642,10 @@ export default async function LandingPage() {
         </section>
 
         {/* Seksyon 4: Mga Kategorya ng Panitikan */}
-        <section className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#F3ECE0]/70 dark:bg-[#0E1728]">
+        <section
+          id="mga-kategorya"
+          className="w-full border-b border-[#E5DCCB] dark:border-[#243554] bg-[#F3ECE0]/70 dark:bg-[#0E1728]"
+        >
           <div className="w-full px-4 sm:px-6 py-10 lg:py-14">
             <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
