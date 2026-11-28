@@ -225,7 +225,7 @@ export function PortalShell({
       {/* Pangunahing Nilalaman */}
       <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
         <header className="sticky top-0 z-20 bg-[#FAF6EE]/90 dark:bg-[#0B1322]/90 backdrop-blur-md border-b border-[#E5DCCB] dark:border-[#243554]">
-          <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="px-3 sm:px-4 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -269,7 +269,7 @@ export function PortalShell({
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3 sm:px-4 py-5 w-full">
           {children}
         </main>
       </div>
