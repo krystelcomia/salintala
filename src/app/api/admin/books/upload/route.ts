@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
+import { put } from "@vercel/blob";
 import { requireApiAdmin } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
@@ -29,9 +30,28 @@ export async function POST(request: NextRequest) {
       if (!allowedImageExts.includes(ext)) {
         return Response.json({ error: "Cover must be .jpg, .jpeg, .png, or .webp." }, { status: 400 });
       }
+      const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+
+      if (process.env.BLOB_READ_WRITE_TOKEN) {
+        const blob = await put(`covers/${filename}`, buffer, {
+          access: "public",
+          contentType: file.type || "image/jpeg",
+        });
+        return Response.json({ url: blob.url, filename });
+      }
+
+      if (process.env.VERCEL === "1") {
+        return Response.json(
+          {
+            error:
+              "File upload on Vercel requires a Vercel Blob store (BLOB_READ_WRITE_TOKEN). You can paste a verified HTTPS cover URL instead.",
+          },
+          { status: 400 }
+        );
+      }
+
       const dir = path.join(process.cwd(), "public", "uploads", "covers");
       fs.mkdirSync(dir, { recursive: true });
-      const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
       fs.writeFileSync(path.join(dir, filename), buffer);
       return Response.json({ url: `/uploads/covers/${filename}`, filename });
     }

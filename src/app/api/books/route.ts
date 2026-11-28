@@ -1,12 +1,11 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
 export async function GET(request: NextRequest) {
   try {
     const user = await getCurrentUser();
-    const db = getDb();
     const { searchParams } = new URL(request.url);
 
     const q = sanitizeSingleLine(searchParams.get("q") || "", 120).toLowerCase();
@@ -66,7 +65,7 @@ export async function GET(request: NextRequest) {
         orderBySql = "avg_rating DESC, review_count DESC, readers_count DESC";
         break;
       case "alphabetical":
-        orderBySql = "b.title COLLATE NOCASE ASC";
+        orderBySql = "LOWER(b.title) ASC";
         break;
       case "most_read":
         orderBySql = "sessions_count DESC, readers_count DESC, b.total_views DESC";
@@ -121,7 +120,7 @@ export async function GET(request: NextRequest) {
       JOIN genres g ON g.id = b.genre_id
       LEFT JOIN book_sources bs ON bs.book_id = b.id
       LEFT JOIN (
-        SELECT book_id, ROUND(AVG(rating), 2) AS avg_rating, COUNT(*) AS review_count
+        SELECT book_id, ROUND(CAST(AVG(rating) AS NUMERIC), 2) AS avg_rating, COUNT(*) AS review_count
         FROM book_reviews
         WHERE is_hidden = 0
         GROUP BY book_id
@@ -147,7 +146,7 @@ export async function GET(request: NextRequest) {
       ORDER BY ${orderBySql}
     `;
 
-    const books = db.prepare(sql).all(userId, ...params);
+    const books = await dbAll(sql, [userId, ...params]);
     return Response.json({ books });
   } catch (error) {
     return Response.json(

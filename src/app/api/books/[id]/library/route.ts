@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbGet, dbRun, utcNow } from "@/lib/db";
 import { requireApiUser } from "@/lib/auth";
 
 export async function POST(
@@ -18,68 +18,79 @@ export async function POST(
     }
 
     const body = (await request.json()) as Record<string, unknown>;
-    const db = getDb();
 
-    const book = db
-      .prepare("SELECT id, publication_status FROM books WHERE id = ?")
-      .get(bookId) as { id: number; publication_status: string } | undefined;
+    const book = await dbGet<{ id: number; publication_status: string }>(
+      "SELECT id, publication_status FROM books WHERE id = ?",
+      [bookId]
+    );
     if (!book || (book.publication_status !== "published" && user.role !== "admin")) {
       return Response.json({ error: "Book not found." }, { status: 404 });
     }
 
-    const existing = db
-      .prepare("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?")
-      .get(user.id, bookId) as
-      | {
-          id: number;
-          status: string;
-          is_favorite: number;
-          progress_percent: number;
-          started_at: string | null;
-          completed_at: string | null;
-        }
-      | undefined;
+    const existing = await dbGet<{
+      id: number;
+      status: string;
+      is_favorite: number;
+      progress_percent: number;
+      started_at: string | null;
+      completed_at: string | null;
+    }>("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?", [user.id, bookId]);
 
     const requestedStatus =
       body.status === "want_to_read" || body.status === "reading" || body.status === "completed"
         ? body.status
         : undefined;
     const toggleFavorite = typeof body.isFavorite === "boolean" ? body.isFavorite : undefined;
+    const nowStr = utcNow();
 
     if (!existing) {
       const status = requestedStatus || "want_to_read";
       const isFav = toggleFavorite ? 1 : 0;
       const pct = status === "completed" ? 100 : 0;
-      db.prepare(`
-        INSERT INTO reading_progress (
-          user_id, book_id, status, is_favorite, progress_percent,
-          started_at, completed_at, last_position_label
-        ) VALUES (
-          ?, ?, ?, ?, ?,
-          CASE WHEN ? IN ('reading','completed') THEN datetime('now') ELSE NULL END,
-          CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END,
-          CASE WHEN ? = 'completed' THEN 'Marked as completed' WHEN ? = 'want_to_read' THEN 'Saved to Want to Read' ELSE 'Started' END
-        )
-      `).run(user.id, bookId, status, isFav, pct, status, status, status, status);
+      const startedAt = status === "reading" || status === "completed" ? nowStr : null;
+      const completedAt = status === "completed" ? nowStr : null;
+      const label =
+        status === "completed"
+          ? "Marked as completed"
+          : status === "want_to_read"
+            ? "Saved to Want to Read"
+            : "Started";
+
+      await dbRun(
+        `INSERT INTO reading_progress (
+           user_id, book_id, status, is_favorite, progress_percent,
+           started_at, completed_at, last_position_label, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [user.id, bookId, status, isFav, pct, startedAt, completedAt, label, nowStr]
+      );
     } else {
       const nextStatus = requestedStatus ?? existing.status;
       const nextFav = toggleFavorite !== undefined ? (toggleFavorite ? 1 : 0) : existing.is_favorite;
       const nextPct = nextStatus === "completed" ? 100 : existing.progress_percent;
-      db.prepare(`
-        UPDATE reading_progress
-        SET status = ?,
-            is_favorite = ?,
-            progress_percent = ?,
-            started_at = CASE WHEN ? IN ('reading','completed') THEN COALESCE(started_at, datetime('now')) ELSE started_at END,
-            completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE NULL END,
-            updated_at = datetime('now')
-        WHERE user_id = ? AND book_id = ?
-      `).run(nextStatus, nextFav, nextPct, nextStatus, nextStatus, user.id, bookId);
+      const nextStartedAt =
+        nextStatus === "reading" || nextStatus === "completed"
+          ? existing.started_at ?? nowStr
+          : existing.started_at;
+      const nextCompletedAt =
+        nextStatus === "completed" ? existing.completed_at ?? nowStr : null;
+
+      await dbRun(
+        `UPDATE reading_progress
+         SET status = ?,
+             is_favorite = ?,
+             progress_percent = ?,
+             started_at = ?,
+             completed_at = ?,
+             updated_at = ?
+         WHERE user_id = ? AND book_id = ?`,
+        [nextStatus, nextFav, nextPct, nextStartedAt, nextCompletedAt, nowStr, user.id, bookId]
+      );
     }
 
-    const updated = db
-      .prepare("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?")
-      .get(user.id, bookId);
+    const updated = await dbGet("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?", [
+      user.id,
+      bookId,
+    ]);
 
     return Response.json({ libraryEntry: updated });
   } catch (error) {
@@ -103,7 +114,9 @@ export async function DELETE(
     return Response.json({ error: "Invalid book ID." }, { status: 400 });
   }
 
-  const db = getDb();
-  db.prepare("DELETE FROM reading_progress WHERE user_id = ? AND book_id = ?").run(auth.user.id, bookId);
+  await dbRun("DELETE FROM reading_progress WHERE user_id = ? AND book_id = ?", [
+    auth.user.id,
+    bookId,
+  ]);
   return Response.json({ ok: true });
 }

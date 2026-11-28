@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb, hashPassword } from "@/lib/db";
+import { dbGet, dbTransaction, hashPassword, utcNow } from "@/lib/db";
 import { hashToken } from "@/lib/auth";
 import { notifyUser } from "@/lib/notifications";
 import { sanitizeSingleLine } from "@/lib/sanitize";
@@ -21,17 +21,18 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "Passwords do not match." }, { status: 400 });
     }
 
-    const db = getDb();
-    const record = db
-      .prepare(`
-        SELECT id, user_id, expires_at, used_at
-        FROM password_reset_tokens
-        WHERE token_hash = ?
-        LIMIT 1
-      `)
-      .get(hashToken(token)) as
-      | { id: number; user_id: number; expires_at: string; used_at: string | null }
-      | undefined;
+    const record = await dbGet<{
+      id: number;
+      user_id: number;
+      expires_at: string;
+      used_at: string | null;
+    }>(
+      `SELECT id, user_id, expires_at, used_at
+       FROM password_reset_tokens
+       WHERE token_hash = ?
+       LIMIT 1`,
+      [hashToken(token)]
+    );
 
     if (!record || record.used_at) {
       return Response.json({ error: "Reset token is invalid or has already been used." }, { status: 400 });
@@ -41,21 +42,19 @@ export async function POST(request: NextRequest) {
     }
 
     const newHash = hashPassword(newPassword);
-    db.exec("BEGIN");
-    try {
-      db.prepare("UPDATE users SET password_hash = ?, updated_at = datetime('now') WHERE id = ?").run(
-        newHash,
-        record.user_id
-      );
-      db.prepare("UPDATE password_reset_tokens SET used_at = datetime('now') WHERE id = ?").run(record.id);
-      db.prepare("DELETE FROM sessions WHERE user_id = ?").run(record.user_id);
-      db.exec("COMMIT");
-    } catch (e) {
-      db.exec("ROLLBACK");
-      throw e;
-    }
+    const nowStr = utcNow();
 
-    notifyUser({
+    await dbTransaction(async (tx) => {
+      await tx.run("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+        newHash,
+        nowStr,
+        record.user_id,
+      ]);
+      await tx.run("UPDATE password_reset_tokens SET used_at = ? WHERE id = ?", [nowStr, record.id]);
+      await tx.run("DELETE FROM sessions WHERE user_id = ?", [record.user_id]);
+    });
+
+    await notifyUser({
       userId: record.user_id,
       type: "security",
       title: "Password Updated",

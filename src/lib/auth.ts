@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getDb } from "./db";
+import { dbGet, dbRun, utcNow } from "./db";
 
 export const SESSION_COOKIE_NAME = "salintala_session";
 
@@ -25,25 +25,28 @@ export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-export function createSessionForUser(
+export async function createSessionForUser(
   userId: number,
   rememberMe: boolean,
   userAgent = ""
-): { token: string; expiresAt: Date } {
-  const db = getDb();
+): Promise<{ token: string; expiresAt: Date }> {
   const token = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashToken(token);
   const ttlHours = rememberMe ? 24 * 30 : 24;
   const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000);
+  const nowStr = utcNow();
 
-  db.prepare(`
-    INSERT INTO sessions (user_id, token_hash, remember_me, expires_at, user_agent)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(userId, tokenHash, rememberMe ? 1 : 0, expiresAt.toISOString(), userAgent.slice(0, 300));
-
-  db.prepare("UPDATE users SET last_login_at = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(
-    userId
+  await dbRun(
+    `INSERT INTO sessions (user_id, token_hash, remember_me, expires_at, user_agent)
+     VALUES (?, ?, ?, ?, ?)`,
+    [userId, tokenHash, rememberMe ? 1 : 0, expiresAt.toISOString(), userAgent.slice(0, 300)]
   );
+
+  await dbRun("UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?", [
+    nowStr,
+    nowStr,
+    userId,
+  ]);
 
   return { token, expiresAt };
 }
@@ -63,8 +66,7 @@ export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   const existing = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (existing) {
-    const db = getDb();
-    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(existing));
+    await dbRun("DELETE FROM sessions WHERE token_hash = ?", [hashToken(existing)]);
   }
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
@@ -84,24 +86,20 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  const db = getDb();
-  const row = db
-    .prepare(`
-      SELECT u.id, u.full_name, u.student_id, u.email, u.username, u.role, u.status,
-             u.restriction_reason, u.bio, u.preferred_genres, u.theme_preference,
-             u.last_login_at, u.created_at, s.expires_at
-      FROM sessions s
-      JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = ?
-    `)
-    .get(hashToken(token)) as
-    | (Omit<AuthUser, "preferred_genres"> & { preferred_genres: string; expires_at: string })
-    | undefined;
+  const row = await dbGet<Omit<AuthUser, "preferred_genres"> & { preferred_genres: string; expires_at: string }>(
+    `SELECT u.id, u.full_name, u.student_id, u.email, u.username, u.role, u.status,
+            u.restriction_reason, u.bio, u.preferred_genres, u.theme_preference,
+            u.last_login_at, u.created_at, s.expires_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?`,
+    [hashToken(token)]
+  );
 
   if (!row) return null;
 
   if (new Date(row.expires_at).getTime() <= Date.now()) {
-    db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
+    await dbRun("DELETE FROM sessions WHERE token_hash = ?", [hashToken(token)]);
     return null;
   }
 

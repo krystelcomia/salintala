@@ -74,8 +74,23 @@ function DiscoverContent() {
   };
 
   useEffect(() => {
-    runSearch(initialQuery, "all");
-  }, []);
+    let active = true;
+    const params = new URLSearchParams({ q: initialQuery, source: "all" });
+    fetch(`/api/admin/discover?${params.toString()}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        setResults(data.results || []);
+        setWarnings(data.warnings || []);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialQuery]);
 
   const handleVerifyAndImport = async (book: DiscoveredBook, mode: "hosted" | "external") => {
     setAddingId(book.externalId);

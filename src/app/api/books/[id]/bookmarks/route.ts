@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet, dbRun } from "@/lib/db";
 import { requireApiUser } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
@@ -16,16 +16,14 @@ export async function GET(
     return Response.json({ error: "Invalid book ID." }, { status: 400 });
   }
 
-  const db = getDb();
-  const bookmarks = db
-    .prepare(`
-      SELECT bm.*, c.title AS chapter_title
-      FROM bookmarks bm
-      LEFT JOIN book_chapters c ON c.id = bm.chapter_id
-      WHERE bm.user_id = ? AND bm.book_id = ?
-      ORDER BY bm.created_at DESC
-    `)
-    .all(auth.user.id, bookId);
+  const bookmarks = await dbAll(
+    `SELECT bm.*, c.title AS chapter_title
+     FROM bookmarks bm
+     LEFT JOIN book_chapters c ON c.id = bm.chapter_id
+     WHERE bm.user_id = ? AND bm.book_id = ?
+     ORDER BY bm.created_at DESC`,
+    [auth.user.id, bookId]
+  );
 
   return Response.json({ bookmarks });
 }
@@ -50,26 +48,25 @@ export async function POST(
     const note = sanitizeSingleLine(body.note || "", 240);
     const excerpt = sanitizeSingleLine(body.excerpt || "", 240);
 
-    const db = getDb();
-    const chapter = db
-      .prepare("SELECT id, title FROM book_chapters WHERE book_id = ? AND chapter_number = ?")
-      .get(bookId, chapterNumber) as { id: number; title: string } | undefined;
+    const chapter = await dbGet<{ id: number; title: string }>(
+      "SELECT id, title FROM book_chapters WHERE book_id = ? AND chapter_number = ?",
+      [bookId, chapterNumber]
+    );
 
-    const result = db
-      .prepare(`
-        INSERT INTO bookmarks (user_id, book_id, chapter_id, chapter_number, position_ratio, note, excerpt)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `)
-      .run(auth.user.id, bookId, chapter?.id ?? null, chapterNumber, positionRatio, note, excerpt);
+    const result = await dbRun(
+      `INSERT INTO bookmarks (user_id, book_id, chapter_id, chapter_number, position_ratio, note, excerpt)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [auth.user.id, bookId, chapter?.id ?? null, chapterNumber, positionRatio, note, excerpt],
+      { returningId: true }
+    );
 
-    const created = db
-      .prepare(`
-        SELECT bm.*, c.title AS chapter_title
-        FROM bookmarks bm
-        LEFT JOIN book_chapters c ON c.id = bm.chapter_id
-        WHERE bm.id = ?
-      `)
-      .get(Number(result.lastInsertRowid));
+    const created = await dbGet(
+      `SELECT bm.*, c.title AS chapter_title
+       FROM bookmarks bm
+       LEFT JOIN book_chapters c ON c.id = bm.chapter_id
+       WHERE bm.id = ?`,
+      [result.lastInsertRowid]
+    );
 
     return Response.json({ bookmark: created }, { status: 201 });
   } catch (error) {
@@ -96,10 +93,10 @@ export async function DELETE(
     return Response.json({ error: "Invalid book or bookmark ID." }, { status: 400 });
   }
 
-  const db = getDb();
-  const res = db
-    .prepare("DELETE FROM bookmarks WHERE id = ? AND book_id = ? AND user_id = ?")
-    .run(bookmarkId, bookId, auth.user.id);
+  const res = await dbRun(
+    "DELETE FROM bookmarks WHERE id = ? AND book_id = ? AND user_id = ?",
+    [bookmarkId, bookId, auth.user.id]
+  );
 
   if (res.changes === 0) {
     return Response.json({ error: "Bookmark not found." }, { status: 404 });

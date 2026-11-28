@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet, dbRun, utcNow } from "@/lib/db";
 import { getCurrentUser, requireApiUser } from "@/lib/auth";
 import { notifyAllAdmins } from "@/lib/notifications";
 import { sanitizeText } from "@/lib/sanitize";
@@ -15,19 +15,17 @@ export async function GET(
   }
 
   const user = await getCurrentUser();
-  const db = getDb();
-  const reviews = db
-    .prepare(`
-      SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
-             u.username, u.full_name,
-             (SELECT COUNT(*) FROM review_likes rl WHERE rl.review_id = r.id) AS likes_count,
-             EXISTS(SELECT 1 FROM review_likes rl WHERE rl.review_id = r.id AND rl.user_id = ?) AS user_has_liked
-      FROM book_reviews r
-      JOIN users u ON u.id = r.user_id
-      WHERE r.book_id = ? AND r.is_hidden = 0
-      ORDER BY r.created_at DESC
-    `)
-    .all(user?.id ?? -1, bookId);
+  const reviews = await dbAll(
+    `SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
+            u.username, u.full_name,
+            (SELECT COUNT(*) FROM review_likes rl WHERE rl.review_id = r.id) AS likes_count,
+            CASE WHEN EXISTS(SELECT 1 FROM review_likes rl WHERE rl.review_id = r.id AND rl.user_id = ?) THEN 1 ELSE 0 END AS user_has_liked
+     FROM book_reviews r
+     JOIN users u ON u.id = r.user_id
+     WHERE r.book_id = ? AND r.is_hidden = 0
+     ORDER BY r.created_at DESC`,
+    [user?.id ?? -1, bookId]
+  );
 
   return Response.json({ reviews });
 }
@@ -65,17 +63,18 @@ export async function POST(
       return Response.json({ error: "Please write a comment (at least 3 characters)." }, { status: 400 });
     }
 
-    const db = getDb();
-    const book = db
-      .prepare("SELECT id, title, publication_status FROM books WHERE id = ?")
-      .get(bookId) as { id: number; title: string; publication_status: string } | undefined;
+    const book = await dbGet<{ id: number; title: string; publication_status: string }>(
+      "SELECT id, title, publication_status FROM books WHERE id = ?",
+      [bookId]
+    );
     if (!book || book.publication_status !== "published") {
       return Response.json({ error: "Book not found." }, { status: 404 });
     }
 
-    const existing = db
-      .prepare("SELECT id FROM book_reviews WHERE user_id = ? AND book_id = ?")
-      .get(user.id, bookId);
+    const existing = await dbGet(
+      "SELECT id FROM book_reviews WHERE user_id = ? AND book_id = ?",
+      [user.id, bookId]
+    );
     if (existing) {
       return Response.json(
         { error: "You have already submitted a review for this book. Please edit your existing review instead." },
@@ -83,29 +82,28 @@ export async function POST(
       );
     }
 
-    const res = db
-      .prepare(`
-        INSERT INTO book_reviews (user_id, book_id, rating, comment)
-        VALUES (?, ?, ?, ?)
-      `)
-      .run(user.id, bookId, rating, comment);
+    const res = await dbRun(
+      `INSERT INTO book_reviews (user_id, book_id, rating, comment)
+       VALUES (?, ?, ?, ?)`,
+      [user.id, bookId, rating, comment],
+      { returningId: true }
+    );
 
-    notifyAllAdmins({
+    await notifyAllAdmins({
       type: "new_review",
       title: "New Book Review Posted",
       message: `@${user.username} rated "${book.title}" ${rating}/5 stars.`,
       linkUrl: "/admin/reviews",
     });
 
-    const created = db
-      .prepare(`
-        SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
-               u.username, u.full_name, 0 AS likes_count, 0 AS user_has_liked
-        FROM book_reviews r
-        JOIN users u ON u.id = r.user_id
-        WHERE r.id = ?
-      `)
-      .get(Number(res.lastInsertRowid));
+    const created = await dbGet(
+      `SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
+              u.username, u.full_name, 0 AS likes_count, 0 AS user_has_liked
+       FROM book_reviews r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.id = ?`,
+      [res.lastInsertRowid]
+    );
 
     return Response.json({ review: created }, { status: 201 });
   } catch (error) {
@@ -139,30 +137,27 @@ export async function PATCH(
       return Response.json({ error: "Provide valid rating (1-5) and comment (at least 3 chars)." }, { status: 400 });
     }
 
-    const db = getDb();
-    const res = db
-      .prepare(`
-        UPDATE book_reviews
-        SET rating = ?, comment = ?, updated_at = datetime('now')
-        WHERE book_id = ? AND user_id = ?
-      `)
-      .run(rating, comment, bookId, user.id);
+    const res = await dbRun(
+      `UPDATE book_reviews
+       SET rating = ?, comment = ?, updated_at = ?
+       WHERE book_id = ? AND user_id = ?`,
+      [rating, comment, utcNow(), bookId, user.id]
+    );
 
     if (res.changes === 0) {
       return Response.json({ error: "Review not found for your account." }, { status: 404 });
     }
 
-    const updated = db
-      .prepare(`
-        SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
-               u.username, u.full_name,
-               (SELECT COUNT(*) FROM review_likes rl WHERE rl.review_id = r.id) AS likes_count,
-               EXISTS(SELECT 1 FROM review_likes rl WHERE rl.review_id = r.id AND rl.user_id = ?) AS user_has_liked
-        FROM book_reviews r
-        JOIN users u ON u.id = r.user_id
-        WHERE r.book_id = ? AND r.user_id = ?
-      `)
-      .get(user.id, bookId, user.id);
+    const updated = await dbGet(
+      `SELECT r.id, r.user_id, r.book_id, r.rating, r.comment, r.created_at, r.updated_at,
+              u.username, u.full_name,
+              (SELECT COUNT(*) FROM review_likes rl WHERE rl.review_id = r.id) AS likes_count,
+              CASE WHEN EXISTS(SELECT 1 FROM review_likes rl WHERE rl.review_id = r.id AND rl.user_id = ?) THEN 1 ELSE 0 END AS user_has_liked
+       FROM book_reviews r
+       JOIN users u ON u.id = r.user_id
+       WHERE r.book_id = ? AND r.user_id = ?`,
+      [user.id, bookId, user.id]
+    );
 
     return Response.json({ review: updated });
   } catch (error) {
@@ -186,10 +181,10 @@ export async function DELETE(
     return Response.json({ error: "Invalid book ID." }, { status: 400 });
   }
 
-  const db = getDb();
-  const res = db
-    .prepare("DELETE FROM book_reviews WHERE book_id = ? AND user_id = ?")
-    .run(bookId, auth.user.id);
+  const res = await dbRun(
+    "DELETE FROM book_reviews WHERE book_id = ? AND user_id = ?",
+    [bookId, auth.user.id]
+  );
 
   if (res.changes === 0) {
     return Response.json({ error: "Review not found." }, { status: 404 });

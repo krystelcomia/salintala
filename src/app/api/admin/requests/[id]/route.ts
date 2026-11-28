@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbGet, dbRun, utcNow } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
 import { logAdminAction } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications";
@@ -29,28 +29,32 @@ export async function PATCH(
     return Response.json({ error: "Invalid request status." }, { status: 400 });
   }
 
-  const db = getDb();
-  const existing = db
-    .prepare("SELECT * FROM book_requests WHERE id = ?")
-    .get(reqId) as { id: number; user_id: number; title: string; linked_book_id: number | null } | undefined;
+  const existing = await dbGet<{
+    id: number;
+    user_id: number;
+    title: string;
+    linked_book_id: number | null;
+  }>("SELECT * FROM book_requests WHERE id = ?", [reqId]);
 
   if (!existing) {
     return Response.json({ error: "Book request not found." }, { status: 404 });
   }
 
   const finalStatus = linkedBookId ? "added_to_library" : status;
+  const nextBookId = linkedBookId ?? existing.linked_book_id ?? null;
 
-  db.prepare(`
-    UPDATE book_requests
-    SET status = ?,
-        admin_response = ?,
-        linked_book_id = COALESCE(?, linked_book_id),
-        reviewed_by = ?,
-        updated_at = datetime('now')
-    WHERE id = ?
-  `).run(finalStatus, adminResponse, linkedBookId, auth.user.id, reqId);
+  await dbRun(
+    `UPDATE book_requests
+     SET status = ?,
+         admin_response = ?,
+         linked_book_id = ?,
+         reviewed_by = ?,
+         updated_at = ?
+     WHERE id = ?`,
+    [finalStatus, adminResponse, nextBookId, auth.user.id, utcNow(), reqId]
+  );
 
-  logAdminAction({
+  await logAdminAction({
     adminId: auth.user.id,
     action: `request_${finalStatus}`,
     targetType: "book_request",
@@ -66,7 +70,7 @@ export async function PATCH(
     rejected: "Rejected",
   };
 
-  notifyUser({
+  await notifyUser({
     userId: existing.user_id,
     type: finalStatus === "added_to_library" ? "request_fulfilled" : "request_updated",
     title:
@@ -79,14 +83,13 @@ export async function PATCH(
     linkUrl: linkedBookId ? `/books/${linkedBookId}` : "/student/requests",
   });
 
-  const updated = db
-    .prepare(`
-      SELECT br.*, b.title AS linked_book_title
-      FROM book_requests br
-      LEFT JOIN books b ON b.id = br.linked_book_id
-      WHERE br.id = ?
-    `)
-    .get(reqId);
+  const updated = await dbGet(
+    `SELECT br.*, b.title AS linked_book_title
+     FROM book_requests br
+     LEFT JOIN books b ON b.id = br.linked_book_id
+     WHERE br.id = ?`,
+    [reqId]
+  );
 
   return Response.json({ request: updated });
 }

@@ -23,8 +23,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = window.localStorage.getItem("salintala_theme");
       const initial: Theme = saved === "dark" ? "dark" : "light";
-      setThemeState(initial);
       document.documentElement.classList.toggle("dark", initial === "dark");
+      Promise.resolve().then(() => setThemeState(initial));
     } catch {
       // Ignore storage errors
     }

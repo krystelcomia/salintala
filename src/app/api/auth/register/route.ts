@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb, hashPassword } from "@/lib/db";
+import { dbGet, dbRun, hashPassword, utcNow } from "@/lib/db";
 import { createSessionForUser, setSessionCookie } from "@/lib/auth";
 import { notifyAllAdmins, notifyUser } from "@/lib/notifications";
 import {
@@ -48,34 +48,30 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "You must agree to the Terms and Conditions." }, { status: 400 });
     }
 
-    const db = getDb();
-
-    // Explicit uniqueness checks for clear field-level errors
-    const dupEmail = db.prepare("SELECT id FROM users WHERE LOWER(email) = ?").get(email);
+    const dupEmail = await dbGet("SELECT id FROM users WHERE LOWER(email) = ?", [email]);
     if (dupEmail) {
       return Response.json({ error: "This email address is already registered." }, { status: 409 });
     }
-    const dupUsername = db.prepare("SELECT id FROM users WHERE LOWER(username) = ?").get(username);
+    const dupUsername = await dbGet("SELECT id FROM users WHERE LOWER(username) = ?", [username]);
     if (dupUsername) {
       return Response.json({ error: "This username is already taken." }, { status: 409 });
     }
-    const dupStudentId = db.prepare("SELECT id FROM users WHERE UPPER(student_id) = ?").get(studentId);
+    const dupStudentId = await dbGet("SELECT id FROM users WHERE UPPER(student_id) = ?", [studentId]);
     if (dupStudentId) {
       return Response.json({ error: "This Student ID is already registered." }, { status: 409 });
     }
 
-    // Security rule: public sign-up ALWAYS creates a student account, ignoring any role parameter
     const passwordHash = hashPassword(password);
-    const result = db
-      .prepare(`
-        INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, terms_accepted_at)
-        VALUES (?, ?, ?, ?, ?, 'student', 'active', datetime('now'))
-      `)
-      .run(fullName, studentId, email, username, passwordHash);
+    const result = await dbRun(
+      `INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, terms_accepted_at)
+       VALUES (?, ?, ?, ?, ?, 'student', 'active', ?)`,
+      [fullName, studentId, email, username, passwordHash, utcNow()],
+      { returningId: true }
+    );
 
-    const newUserId = Number(result.lastInsertRowid);
+    const newUserId = result.lastInsertRowid;
 
-    notifyUser({
+    await notifyUser({
       userId: newUserId,
       type: "welcome",
       title: "Maligayang Pagdating sa SalinTala!",
@@ -84,7 +80,7 @@ export async function POST(request: NextRequest) {
       linkUrl: "/student/explore",
     });
 
-    notifyAllAdmins({
+    await notifyAllAdmins({
       type: "student_registered",
       title: "New Student Registration",
       message: `${fullName} (@${username}, ID: ${studentId}) registered for a student account.`,
@@ -92,7 +88,7 @@ export async function POST(request: NextRequest) {
     });
 
     const userAgent = request.headers.get("user-agent") || "";
-    const { token, expiresAt } = createSessionForUser(newUserId, false, userAgent);
+    const { token, expiresAt } = await createSessionForUser(newUserId, false, userAgent);
     await setSessionCookie(token, expiresAt, false);
 
     return Response.json(

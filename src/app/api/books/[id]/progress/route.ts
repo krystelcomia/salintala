@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet, dbRun, utcMinutesAgo, utcNow } from "@/lib/db";
 import { requireApiUser } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
@@ -19,45 +19,43 @@ export async function POST(
     }
 
     const body = (await request.json()) as Record<string, unknown>;
-    const db = getDb();
 
-    const book = db
-      .prepare("SELECT id, title, reading_type, publication_status FROM books WHERE id = ?")
-      .get(bookId) as
-      | { id: number; title: string; reading_type: "hosted" | "external" | "preview"; publication_status: string }
-      | undefined;
+    const book = await dbGet<{
+      id: number;
+      title: string;
+      reading_type: "hosted" | "external" | "preview";
+      publication_status: string;
+    }>("SELECT id, title, reading_type, publication_status FROM books WHERE id = ?", [bookId]);
 
     if (!book || (book.publication_status !== "published" && user.role !== "admin")) {
       return Response.json({ error: "Book not found." }, { status: 404 });
     }
 
-    const chapters = db
-      .prepare("SELECT id, chapter_number, title FROM book_chapters WHERE book_id = ? ORDER BY chapter_number ASC")
-      .all(bookId) as Array<{ id: number; chapter_number: number; title: string }>;
+    const chapters = await dbAll<{ id: number; chapter_number: number; title: string }>(
+      "SELECT id, chapter_number, title FROM book_chapters WHERE book_id = ? ORDER BY chapter_number ASC",
+      [bookId]
+    );
 
-    const existing = db
-      .prepare("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?")
-      .get(user.id, bookId) as
-      | {
-          id: number;
-          status: string;
-          is_favorite: number;
-          total_reading_seconds: number;
-          started_at: string | null;
-          completed_at: string | null;
-          progress_percent: number;
-          current_chapter_number: number;
-          scroll_offset_ratio: number;
-          last_position_label: string;
-        }
-      | undefined;
+    const existing = await dbGet<{
+      id: number;
+      status: string;
+      is_favorite: number;
+      total_reading_seconds: number;
+      started_at: string | null;
+      completed_at: string | null;
+      external_opened_at: string | null;
+      progress_percent: number;
+      current_chapter_number: number;
+      scroll_offset_ratio: number;
+      last_position_label: string;
+    }>("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?", [user.id, bookId]);
 
     const deltaSeconds = Math.min(Math.max(Number(body.elapsedSeconds) || 0, 0), 600);
     const markCompleted = Boolean(body.markCompleted);
     const externalOpened = Boolean(body.externalOpened);
+    const nowStr = utcNow();
 
     if (book.reading_type !== "hosted") {
-      // Never fabricate chapter/percentage progress for external/preview books
       const nextStatus = markCompleted
         ? "completed"
         : existing?.status === "completed"
@@ -68,39 +66,71 @@ export async function POST(
         nextStatus === "completed"
           ? "Completed on external platform"
           : "Opened authorized external source";
+      const nextExtOpenedAt = externalOpened ? nowStr : existing?.external_opened_at ?? null;
+      const nextStartedAt = existing?.started_at ?? nowStr;
+      const nextCompletedAt =
+        nextStatus === "completed" ? existing?.completed_at ?? nowStr : existing?.completed_at ?? null;
 
       if (!existing) {
-        db.prepare(`
-          INSERT INTO reading_progress (
-            user_id, book_id, current_chapter_number, scroll_offset_ratio, progress_percent,
-            status, total_reading_seconds, last_position_label, external_opened_at, started_at, last_read_at, completed_at
-          ) VALUES (?, ?, 1, 0, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END, datetime('now'), datetime('now'), CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END)
-        `).run(user.id, bookId, nextPercent, nextStatus, deltaSeconds, label, externalOpened ? 1 : 0, nextStatus);
+        await dbRun(
+          `INSERT INTO reading_progress (
+             user_id, book_id, current_chapter_number, scroll_offset_ratio, progress_percent,
+             status, total_reading_seconds, last_position_label, external_opened_at,
+             started_at, last_read_at, completed_at, updated_at
+           ) VALUES (?, ?, 1, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            user.id,
+            bookId,
+            nextPercent,
+            nextStatus,
+            deltaSeconds,
+            label,
+            nextExtOpenedAt,
+            nextStartedAt,
+            nowStr,
+            nextCompletedAt,
+            nowStr,
+          ]
+        );
       } else {
-        db.prepare(`
-          UPDATE reading_progress
-          SET status = ?,
-              progress_percent = ?,
-              last_position_label = ?,
-              external_opened_at = COALESCE(CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END, external_opened_at),
-              started_at = COALESCE(started_at, datetime('now')),
-              last_read_at = datetime('now'),
-              completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE completed_at END,
-              updated_at = datetime('now')
-          WHERE user_id = ? AND book_id = ?
-        `).run(nextStatus, nextPercent, label, externalOpened ? 1 : 0, nextStatus, user.id, bookId);
+        await dbRun(
+          `UPDATE reading_progress
+           SET status = ?,
+               progress_percent = ?,
+               last_position_label = ?,
+               external_opened_at = ?,
+               started_at = ?,
+               last_read_at = ?,
+               completed_at = ?,
+               updated_at = ?
+           WHERE user_id = ? AND book_id = ?`,
+          [
+            nextStatus,
+            nextPercent,
+            label,
+            nextExtOpenedAt,
+            nextStartedAt,
+            nowStr,
+            nextCompletedAt,
+            nowStr,
+            user.id,
+            bookId,
+          ]
+        );
       }
 
       if (externalOpened) {
-        db.prepare(`
-          INSERT INTO reading_sessions (user_id, book_id, duration_seconds, progress_after)
-          VALUES (?, ?, 0, ?)
-        `).run(user.id, bookId, nextPercent);
+        await dbRun(
+          `INSERT INTO reading_sessions (user_id, book_id, duration_seconds, progress_after, started_at, ended_at)
+           VALUES (?, ?, 0, ?, ?, ?)`,
+          [user.id, bookId, nextPercent, nowStr, nowStr]
+        );
       }
 
-      const updated = db
-        .prepare("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?")
-        .get(user.id, bookId);
+      const updated = await dbGet("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?", [
+        user.id,
+        bookId,
+      ]);
       return Response.json({ progress: updated });
     }
 
@@ -110,7 +140,8 @@ export async function POST(
       Math.max(Number(body.chapterNumber) || existing?.current_chapter_number || 1, 1),
       totalChapters
     );
-    const matchedChapter = chapters.find((c) => c.chapter_number === requestedChapterNum) || chapters[0] || null;
+    const matchedChapter =
+      chapters.find((c) => c.chapter_number === requestedChapterNum) || chapters[0] || null;
     const scrollRatio = Math.min(Math.max(Number(body.scrollOffsetRatio) || 0, 0), 1);
 
     const computedPercent = markCompleted
@@ -130,84 +161,98 @@ export async function POST(
       160
     );
 
+    const nextStartedAt = existing?.started_at ?? nowStr;
+    const nextCompletedAt =
+      finalStatus === "completed" ? existing?.completed_at ?? nowStr : existing?.completed_at ?? null;
+
     if (!existing) {
-      db.prepare(`
-        INSERT INTO reading_progress (
-          user_id, book_id, current_chapter_id, current_chapter_number, scroll_offset_ratio,
-          progress_percent, status, total_reading_seconds, last_position_label,
-          started_at, last_read_at, completed_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'), CASE WHEN ? = 'completed' THEN datetime('now') ELSE NULL END)
-      `).run(
-        user.id,
-        bookId,
-        matchedChapter?.id ?? null,
-        requestedChapterNum,
-        scrollRatio,
-        finalPercent,
-        finalStatus,
-        deltaSeconds,
-        positionLabel,
-        finalStatus
+      await dbRun(
+        `INSERT INTO reading_progress (
+           user_id, book_id, current_chapter_id, current_chapter_number, scroll_offset_ratio,
+           progress_percent, status, total_reading_seconds, last_position_label,
+           started_at, last_read_at, completed_at, updated_at
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          user.id,
+          bookId,
+          matchedChapter?.id ?? null,
+          requestedChapterNum,
+          scrollRatio,
+          finalPercent,
+          finalStatus,
+          deltaSeconds,
+          positionLabel,
+          nextStartedAt,
+          nowStr,
+          nextCompletedAt,
+          nowStr,
+        ]
       );
     } else {
-      db.prepare(`
-        UPDATE reading_progress
-        SET current_chapter_id = ?,
-            current_chapter_number = ?,
-            scroll_offset_ratio = ?,
-            progress_percent = ?,
-            status = ?,
-            total_reading_seconds = total_reading_seconds + ?,
-            last_position_label = ?,
-            started_at = COALESCE(started_at, datetime('now')),
-            last_read_at = datetime('now'),
-            completed_at = CASE WHEN ? = 'completed' THEN COALESCE(completed_at, datetime('now')) ELSE completed_at END,
-            updated_at = datetime('now')
-        WHERE user_id = ? AND book_id = ?
-      `).run(
-        matchedChapter?.id ?? null,
-        requestedChapterNum,
-        scrollRatio,
-        finalPercent,
-        finalStatus,
-        deltaSeconds,
-        positionLabel,
-        finalStatus,
-        user.id,
-        bookId
+      await dbRun(
+        `UPDATE reading_progress
+         SET current_chapter_id = ?,
+             current_chapter_number = ?,
+             scroll_offset_ratio = ?,
+             progress_percent = ?,
+             status = ?,
+             total_reading_seconds = total_reading_seconds + ?,
+             last_position_label = ?,
+             started_at = ?,
+             last_read_at = ?,
+             completed_at = ?,
+             updated_at = ?
+         WHERE user_id = ? AND book_id = ?`,
+        [
+          matchedChapter?.id ?? null,
+          requestedChapterNum,
+          scrollRatio,
+          finalPercent,
+          finalStatus,
+          deltaSeconds,
+          positionLabel,
+          nextStartedAt,
+          nowStr,
+          nextCompletedAt,
+          nowStr,
+          user.id,
+          bookId,
+        ]
       );
     }
 
     if (deltaSeconds > 0 || body.recordSession) {
-      // Merge into recent reading session (within 10 minutes) or create a new reading session
-      const recentSession = db
-        .prepare(`
-          SELECT id FROM reading_sessions
-          WHERE user_id = ? AND book_id = ? AND datetime(ended_at) >= datetime('now', '-10 minutes')
-          ORDER BY id DESC LIMIT 1
-        `)
-        .get(user.id, bookId) as { id: number } | undefined;
+      const recentCutoff = utcMinutesAgo(10);
+      const recentSession = await dbGet<{ id: number }>(
+        `SELECT id FROM reading_sessions
+         WHERE user_id = ? AND book_id = ? AND ended_at >= ?
+         ORDER BY id DESC LIMIT 1`,
+        [user.id, bookId, recentCutoff]
+      );
 
       if (recentSession) {
-        db.prepare(`
-          UPDATE reading_sessions
-          SET duration_seconds = duration_seconds + ?,
-              chapter_id = COALESCE(?, chapter_id),
-              progress_after = ?,
-              ended_at = datetime('now')
-          WHERE id = ?
-        `).run(deltaSeconds, matchedChapter?.id ?? null, finalPercent, recentSession.id);
+        await dbRun(
+          `UPDATE reading_sessions
+           SET duration_seconds = duration_seconds + ?,
+               chapter_id = COALESCE(?, chapter_id),
+               progress_after = ?,
+               ended_at = ?
+           WHERE id = ?`,
+          [deltaSeconds, matchedChapter?.id ?? null, finalPercent, nowStr, recentSession.id]
+        );
       } else {
-        db.prepare(`
-          INSERT INTO reading_sessions (user_id, book_id, chapter_id, duration_seconds, progress_after)
-          VALUES (?, ?, ?, ?, ?)
-        `).run(user.id, bookId, matchedChapter?.id ?? null, deltaSeconds, finalPercent);
+        await dbRun(
+          `INSERT INTO reading_sessions (user_id, book_id, chapter_id, duration_seconds, progress_after, started_at, ended_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [user.id, bookId, matchedChapter?.id ?? null, deltaSeconds, finalPercent, nowStr, nowStr]
+        );
       }
     }
 
-    const updated = db
-      .prepare("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?")
-      .get(user.id, bookId);
+    const updated = await dbGet("SELECT * FROM reading_progress WHERE user_id = ? AND book_id = ?", [
+      user.id,
+      bookId,
+    ]);
 
     return Response.json({ progress: updated });
   } catch (error) {

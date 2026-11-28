@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbGet, dbRun } from "@/lib/db";
 import { hashToken } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
@@ -17,17 +17,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = getDb();
-    const user = db
-      .prepare(`
-        SELECT id, email, username, student_id, status
-        FROM users
-        WHERE LOWER(email) = ?
-        LIMIT 1
-      `)
-      .get(email) as
-      | { id: number; email: string; username: string; student_id: string | null; status: string }
-      | undefined;
+    const user = await dbGet<{
+      id: number;
+      email: string;
+      username: string;
+      student_id: string | null;
+      status: string;
+    }>(
+      `SELECT id, email, username, student_id, status
+       FROM users
+       WHERE LOWER(email) = ?
+       LIMIT 1`,
+      [email]
+    );
 
     if (!user) {
       return Response.json(
@@ -58,10 +60,11 @@ export async function POST(request: NextRequest) {
     const tokenHash = hashToken(rawToken);
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
-    db.prepare(`
-      INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
-      VALUES (?, ?, ?)
-    `).run(user.id, tokenHash, expiresAt);
+    await dbRun(
+      `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+       VALUES (?, ?, ?)`,
+      [user.id, tokenHash, expiresAt]
+    );
 
     return Response.json({
       ok: true,

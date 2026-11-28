@@ -86,7 +86,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
 
   const contentRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollRatioRef = useRef<number | null>(null);
-  const lastSavedTickRef = useRef<number>(Date.now());
+  const lastSavedTickRef = useRef<number>(0);
   const currentChapterRef = useRef(1);
   const scrollRatioRef = useRef(0);
 
@@ -193,6 +193,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
   // Track scroll & reading heartbeat for hosted books
   useEffect(() => {
     if (!data || data.book.reading_type !== "hosted") return;
+    lastSavedTickRef.current = Date.now();
 
     let scrollTimer: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => {

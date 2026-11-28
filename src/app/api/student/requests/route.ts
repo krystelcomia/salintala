@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet, dbRun } from "@/lib/db";
 import { requireApiUser } from "@/lib/auth";
 import { notifyAllAdmins, notifyUser } from "@/lib/notifications";
 import { isValidHttpUrl, sanitizeSingleLine, sanitizeText } from "@/lib/sanitize";
@@ -7,17 +7,15 @@ import { isValidHttpUrl, sanitizeSingleLine, sanitizeText } from "@/lib/sanitize
 export async function GET() {
   const auth = await requireApiUser();
   if (auth.error) return auth.error;
-  const db = getDb();
 
-  const requests = db
-    .prepare(`
-      SELECT br.*, b.title AS linked_book_title
-      FROM book_requests br
-      LEFT JOIN books b ON b.id = br.linked_book_id
-      WHERE br.user_id = ?
-      ORDER BY br.updated_at DESC, br.id DESC
-    `)
-    .all(auth.user.id);
+  const requests = await dbAll(
+    `SELECT br.*, b.title AS linked_book_title
+     FROM book_requests br
+     LEFT JOIN books b ON b.id = br.linked_book_id
+     WHERE br.user_id = ?
+     ORDER BY br.updated_at DESC, br.id DESC`,
+    [auth.user.id]
+  );
 
   return Response.json({ requests });
 }
@@ -56,17 +54,16 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "Please explain why you are requesting this book." }, { status: 400 });
     }
 
-    const db = getDb();
-    const res = db
-      .prepare(`
-        INSERT INTO book_requests (user_id, title, author, genre_name, source_url, reason, additional_message, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
-      `)
-      .run(user.id, title, author, genreName, sourceUrl, reason, additionalMessage);
+    const res = await dbRun(
+      `INSERT INTO book_requests (user_id, title, author, genre_name, source_url, reason, additional_message, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
+      [user.id, title, author, genreName, sourceUrl, reason, additionalMessage],
+      { returningId: true }
+    );
 
-    const requestId = Number(res.lastInsertRowid);
+    const requestId = res.lastInsertRowid;
 
-    notifyUser({
+    await notifyUser({
       userId: user.id,
       type: "request_received",
       title: "Book Request Received",
@@ -74,16 +71,14 @@ export async function POST(request: NextRequest) {
       linkUrl: "/student/requests",
     });
 
-    notifyAllAdmins({
+    await notifyAllAdmins({
       type: "book_request",
       title: "New Student Book Request",
       message: `${user.full_name} (@${user.username}) requested "${title}" (${genreName}).`,
       linkUrl: "/admin/requests",
     });
 
-    const created = db
-      .prepare("SELECT * FROM book_requests WHERE id = ?")
-      .get(requestId);
+    const created = await dbGet("SELECT * FROM book_requests WHERE id = ?", [requestId]);
 
     return Response.json({ request: created }, { status: 201 });
   } catch (error) {

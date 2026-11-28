@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BookOpen, Sparkles, ShieldCheck, Compass, ArrowRight, Library, GraduationCap } from "lucide-react";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { AppLogo } from "@/components/AppLogo";
 import { BookCoverImage } from "@/components/BookCoverImage";
@@ -9,28 +9,15 @@ export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
   const user = await getCurrentUser();
-  const db = getDb();
 
-  const stats = db
-    .prepare(`
-      SELECT
-        (SELECT COUNT(*) FROM books WHERE publication_status = 'published') AS books_count,
-        (SELECT COUNT(*) FROM genres) AS genres_count,
-        (SELECT COUNT(*) FROM book_chapters) AS chapters_count
-    `)
-    .get() as { books_count: number; genres_count: number; chapters_count: number };
+  const stats = (await dbGet<{ books_count: number; genres_count: number; chapters_count: number }>(
+    `SELECT
+       (SELECT COUNT(*) FROM books WHERE publication_status = 'published') AS books_count,
+       (SELECT COUNT(*) FROM genres) AS genres_count,
+       (SELECT COUNT(*) FROM book_chapters) AS chapters_count`
+  )) ?? { books_count: 0, genres_count: 0, chapters_count: 0 };
 
-  const featuredBooks = db
-    .prepare(`
-      SELECT b.id, b.title, b.author, b.description, b.cover_url, b.reading_type,
-             g.name AS genre_name
-      FROM books b
-      JOIN genres g ON g.id = b.genre_id
-      WHERE b.publication_status = 'published'
-      ORDER BY b.is_featured DESC, b.total_views DESC, b.id ASC
-      LIMIT 6
-    `)
-    .all() as Array<{
+  const featuredBooks = await dbAll<{
     id: number;
     title: string;
     author: string;
@@ -38,11 +25,19 @@ export default async function LandingPage() {
     cover_url: string;
     reading_type: string;
     genre_name: string;
-  }>;
+  }>(
+    `SELECT b.id, b.title, b.author, b.description, b.cover_url, b.reading_type,
+            g.name AS genre_name
+     FROM books b
+     JOIN genres g ON g.id = b.genre_id
+     WHERE b.publication_status = 'published'
+     ORDER BY b.is_featured DESC, b.total_views DESC, b.id ASC
+     LIMIT 6`
+  );
 
-  const genres = db
-    .prepare("SELECT slug, name FROM genres ORDER BY display_order ASC")
-    .all() as Array<{ slug: string; name: string }>;
+  const genres = await dbAll<{ slug: string; name: string }>(
+    "SELECT slug, name FROM genres ORDER BY display_order ASC"
+  );
 
   const portalHref = user ? (user.role === "admin" ? "/admin" : "/student") : "/login";
 

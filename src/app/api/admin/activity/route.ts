@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
@@ -7,7 +7,6 @@ export async function GET(request: NextRequest) {
   const auth = await requireApiAdmin();
   if (auth.error) return auth.error;
 
-  const db = getDb();
   const { searchParams } = new URL(request.url);
   const genre = sanitizeSingleLine(searchParams.get("genre") || "all", 80);
   const bookId = searchParams.get("bookId");
@@ -35,31 +34,30 @@ export async function GET(request: NextRequest) {
     params.push(like, like, like);
   }
   if (dateFrom) {
-    where.push("date(COALESCE(rp.last_read_at, rp.updated_at)) >= date(?)");
+    where.push("substr(COALESCE(rp.last_read_at, rp.updated_at), 1, 10) >= ?");
     params.push(dateFrom);
   }
   if (dateTo) {
-    where.push("date(COALESCE(rp.last_read_at, rp.updated_at)) <= date(?)");
+    where.push("substr(COALESCE(rp.last_read_at, rp.updated_at), 1, 10) <= ?");
     params.push(dateTo);
   }
 
-  const rows = db
-    .prepare(`
-      SELECT
-        rp.id, rp.status, rp.progress_percent, rp.total_reading_seconds,
-        rp.last_position_label, rp.last_read_at, rp.completed_at, rp.updated_at,
-        u.id AS student_user_id, u.full_name AS student_name, u.username, u.student_id AS student_school_id,
-        b.id AS book_id, b.title AS book_title, b.author AS book_author,
-        g.name AS genre_name, g.slug AS genre_slug
-      FROM reading_progress rp
-      JOIN users u ON u.id = rp.user_id
-      JOIN books b ON b.id = rp.book_id
-      JOIN genres g ON g.id = b.genre_id
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY COALESCE(rp.last_read_at, rp.updated_at) DESC
-      LIMIT 250
-    `)
-    .all(...params);
+  const rows = await dbAll(
+    `SELECT
+       rp.id, rp.status, rp.progress_percent, rp.total_reading_seconds,
+       rp.last_position_label, rp.last_read_at, rp.completed_at, rp.updated_at,
+       u.id AS student_user_id, u.full_name AS student_name, u.username, u.student_id AS student_school_id,
+       b.id AS book_id, b.title AS book_title, b.author AS book_author,
+       g.name AS genre_name, g.slug AS genre_slug
+     FROM reading_progress rp
+     JOIN users u ON u.id = rp.user_id
+     JOIN books b ON b.id = rp.book_id
+     JOIN genres g ON g.id = b.genre_id
+     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+     ORDER BY COALESCE(rp.last_read_at, rp.updated_at) DESC
+     LIMIT 250`,
+    params
+  );
 
   return Response.json({ activities: rows });
 }

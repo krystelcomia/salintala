@@ -43,8 +43,12 @@ export default function MyLibraryPage() {
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    fetch("/api/student/library")
+      .then((r) => r.json())
+      .then((d) => setData(d))
+      .catch(() => toast("Failed to load library.", "error"))
+      .finally(() => setLoading(false));
+  }, [toast]);
 
   const updateShelf = async (bookId: number, payload: { status?: string; isFavorite?: boolean }) => {
     const res = await fetch(`/api/books/${bookId}/library`, {

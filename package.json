@@ -11,6 +11,8 @@
     "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^2.9.0",
     "jspdf": "^3.0.1",
     "lucide-react": "^0.511.0",
     "next": "^16.0.0",

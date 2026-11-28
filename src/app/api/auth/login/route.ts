@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb, verifyPassword } from "@/lib/db";
+import { dbGet, verifyPassword } from "@/lib/db";
 import { createSessionForUser, setSessionCookie } from "@/lib/auth";
 import { sanitizeSingleLine } from "@/lib/sanitize";
 
@@ -14,27 +14,23 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "Please enter your email or username and password." }, { status: 400 });
     }
 
-    const db = getDb();
-    const user = db
-      .prepare(`
-        SELECT id, full_name, student_id, email, username, password_hash, role, status, restriction_reason
-        FROM users
-        WHERE LOWER(email) = ? OR LOWER(username) = ?
-        LIMIT 1
-      `)
-      .get(identifier, identifier) as
-      | {
-          id: number;
-          full_name: string;
-          student_id: string | null;
-          email: string;
-          username: string;
-          password_hash: string;
-          role: "student" | "admin";
-          status: "active" | "deactivated" | "restricted";
-          restriction_reason: string;
-        }
-      | undefined;
+    const user = await dbGet<{
+      id: number;
+      full_name: string;
+      student_id: string | null;
+      email: string;
+      username: string;
+      password_hash: string;
+      role: "student" | "admin";
+      status: "active" | "deactivated" | "restricted";
+      restriction_reason: string;
+    }>(
+      `SELECT id, full_name, student_id, email, username, password_hash, role, status, restriction_reason
+       FROM users
+       WHERE LOWER(email) = ? OR LOWER(username) = ?
+       LIMIT 1`,
+      [identifier, identifier]
+    );
 
     if (!user || !verifyPassword(password, user.password_hash)) {
       return Response.json({ error: "Invalid email/username or password." }, { status: 401 });
@@ -48,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const userAgent = request.headers.get("user-agent") || "";
-    const { token, expiresAt } = createSessionForUser(user.id, rememberMe, userAgent);
+    const { token, expiresAt } = await createSessionForUser(user.id, rememberMe, userAgent);
     await setSessionCookie(token, expiresAt, rememberMe);
 
     return Response.json({

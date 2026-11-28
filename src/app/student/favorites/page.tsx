@@ -31,7 +31,10 @@ export default function FavoritesPage() {
   };
 
   useEffect(() => {
-    load();
+    fetch("/api/student/library")
+      .then((r) => r.json())
+      .then((d) => setFavorites(d.favorites || []))
+      .finally(() => setLoading(false));
   }, []);
 
   const removeFavorite = async (bookId: number) => {

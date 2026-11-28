@@ -14,11 +14,18 @@ export default function AdminReportsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     fetch(`/api/admin/reports?type=${type}`)
       .then((r) => r.json())
-      .then((d) => setRows(d.rows || []))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (active) setRows(d.rows || []);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [type]);
 
   const handleExportPdf = () => {

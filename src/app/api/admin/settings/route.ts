@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb, hashPassword } from "@/lib/db";
+import { dbAll, dbGet, dbRun, hashPassword, utcNow } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
 import { logAdminAction } from "@/lib/audit";
 import { isValidEmail, isValidUsername, sanitizeSingleLine } from "@/lib/sanitize";
@@ -7,24 +7,19 @@ import { isValidEmail, isValidUsername, sanitizeSingleLine } from "@/lib/sanitiz
 export async function GET() {
   const auth = await requireApiAdmin();
   if (auth.error) return auth.error;
-  const db = getDb();
 
-  const admins = db
-    .prepare(`
-      SELECT id, full_name, email, username, status, last_login_at, created_at
-      FROM users WHERE role = 'admin' ORDER BY id ASC
-    `)
-    .all();
+  const admins = await dbAll(
+    `SELECT id, full_name, email, username, status, last_login_at, created_at
+     FROM users WHERE role = 'admin' ORDER BY id ASC`
+  );
 
-  const auditLogs = db
-    .prepare(`
-      SELECT l.*, u.full_name AS admin_name, u.username AS admin_username
-      FROM admin_activity_logs l
-      JOIN users u ON u.id = l.admin_id
-      ORDER BY l.created_at DESC, l.id DESC
-      LIMIT 100
-    `)
-    .all();
+  const auditLogs = await dbAll(
+    `SELECT l.*, u.full_name AS admin_name, u.username AS admin_username
+     FROM admin_activity_logs l
+     JOIN users u ON u.id = l.admin_id
+     ORDER BY l.created_at DESC, l.id DESC
+     LIMIT 100`
+  );
 
   return Response.json({ admins, auditLogs });
 }
@@ -47,23 +42,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = getDb();
-    const dup = db
-      .prepare("SELECT id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ?")
-      .get(email, username);
+    const dup = await dbGet(
+      "SELECT id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ?",
+      [email, username]
+    );
     if (dup) {
       return Response.json({ error: "Email or username already exists." }, { status: 409 });
     }
 
-    const res = db
-      .prepare(`
-        INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, terms_accepted_at)
-        VALUES (?, NULL, ?, ?, ?, 'admin', 'active', datetime('now'))
-      `)
-      .run(fullName, email, username, hashPassword(password));
+    const res = await dbRun(
+      `INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, terms_accepted_at)
+       VALUES (?, NULL, ?, ?, ?, 'admin', 'active', ?)`,
+      [fullName, email, username, hashPassword(password), utcNow()],
+      { returningId: true }
+    );
 
-    const newAdminId = Number(res.lastInsertRowid);
-    logAdminAction({
+    const newAdminId = res.lastInsertRowid;
+    await logAdminAction({
       adminId: auth.user.id,
       action: "admin_created",
       targetType: "user",
@@ -71,9 +66,10 @@ export async function POST(request: NextRequest) {
       details: `Provisioned administrator account for ${fullName} (@${username})`,
     });
 
-    const created = db
-      .prepare("SELECT id, full_name, email, username, role, status, created_at FROM users WHERE id = ?")
-      .get(newAdminId);
+    const created = await dbGet(
+      "SELECT id, full_name, email, username, role, status, created_at FROM users WHERE id = ?",
+      [newAdminId]
+    );
 
     return Response.json({ admin: created }, { status: 201 });
   } catch (error) {

@@ -27,8 +27,8 @@ export default function AdminBookAnalyticsPage() {
   const [readers, setReaders] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = (bookId?: string) => {
-    setLoading(true);
+  const load = (bookId?: string, showLoading = true) => {
+    if (showLoading) setLoading(true);
     const qs = bookId ? `?bookId=${bookId}` : "";
     fetch(`/api/admin/analytics${qs}`)
       .then((r) => r.json())
@@ -43,7 +43,16 @@ export default function AdminBookAnalyticsPage() {
   };
 
   useEffect(() => {
-    load();
+    fetch("/api/admin/analytics")
+      .then((r) => r.json())
+      .then((d) => {
+        setBooks(d.books || []);
+        setSelectedBook(d.selectedBook || null);
+        if (d.selectedBook?.id) setSelectedBookId(String(d.selectedBook.id));
+        setTrend(d.activityTrend || []);
+        setReaders(d.readerRows || []);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   return (

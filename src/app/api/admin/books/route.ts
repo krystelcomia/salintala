@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { dbAll, dbGet, dbTransaction, utcNow } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
 import { logAdminAction } from "@/lib/audit";
 import { notifyAllActiveStudents, notifyUser } from "@/lib/notifications";
@@ -10,7 +10,6 @@ export async function GET(request: NextRequest) {
   const auth = await requireApiAdmin();
   if (auth.error) return auth.error;
 
-  const db = getDb();
   const { searchParams } = new URL(request.url);
   const q = sanitizeSingleLine(searchParams.get("q") || "", 120).toLowerCase();
   const status = sanitizeSingleLine(searchParams.get("status") || "all", 30);
@@ -28,22 +27,21 @@ export async function GET(request: NextRequest) {
     params.push(like, like, like);
   }
 
-  const books = db
-    .prepare(`
-      SELECT b.*, g.name AS genre_name, g.slug AS genre_slug,
-             bs.source_name, bs.source_url, bs.reading_url, bs.copyright_status, bs.license_info, bs.availability_type, bs.is_verified,
-             COALESCE((SELECT COUNT(*) FROM book_chapters bc WHERE bc.book_id = b.id), 0) AS chapter_count,
-             COALESCE((SELECT COUNT(*) FROM reading_progress rp WHERE rp.book_id = b.id AND rp.status IN ('reading','completed')), 0) AS readers_count,
-             COALESCE((SELECT COUNT(*) FROM reading_progress rp WHERE rp.book_id = b.id AND rp.status = 'completed'), 0) AS completed_count,
-             COALESCE((SELECT ROUND(AVG(rating), 2) FROM book_reviews r WHERE r.book_id = b.id AND r.is_hidden = 0), 0) AS avg_rating,
-             COALESCE((SELECT COUNT(*) FROM book_reviews r WHERE r.book_id = b.id AND r.is_hidden = 0), 0) AS review_count
-      FROM books b
-      JOIN genres g ON g.id = b.genre_id
-      LEFT JOIN book_sources bs ON bs.book_id = b.id
-      ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-      ORDER BY b.updated_at DESC, b.id DESC
-    `)
-    .all(...params);
+  const books = await dbAll(
+    `SELECT b.*, g.name AS genre_name, g.slug AS genre_slug,
+            bs.source_name, bs.source_url, bs.reading_url, bs.copyright_status, bs.license_info, bs.availability_type, bs.is_verified,
+            COALESCE((SELECT COUNT(*) FROM book_chapters bc WHERE bc.book_id = b.id), 0) AS chapter_count,
+            COALESCE((SELECT COUNT(*) FROM reading_progress rp WHERE rp.book_id = b.id AND rp.status IN ('reading','completed')), 0) AS readers_count,
+            COALESCE((SELECT COUNT(*) FROM reading_progress rp WHERE rp.book_id = b.id AND rp.status = 'completed'), 0) AS completed_count,
+            COALESCE((SELECT ROUND(CAST(AVG(rating) AS NUMERIC), 2) FROM book_reviews r WHERE r.book_id = b.id AND r.is_hidden = 0), 0) AS avg_rating,
+            COALESCE((SELECT COUNT(*) FROM book_reviews r WHERE r.book_id = b.id AND r.is_hidden = 0), 0) AS review_count
+     FROM books b
+     JOIN genres g ON g.id = b.genre_id
+     LEFT JOIN book_sources bs ON bs.book_id = b.id
+     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+     ORDER BY b.updated_at DESC, b.id DESC`,
+    params
+  );
 
   return Response.json({ books });
 }
@@ -106,20 +104,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const db = getDb();
-    const genreRow = db
-      .prepare("SELECT id, name, slug FROM genres WHERE id = ? OR slug = ? OR LOWER(name) = LOWER(?) LIMIT 1")
-      .get(
-        Number(genreSlugOrId) || -1,
-        String(genreSlugOrId || ""),
-        String(genreSlugOrId || "")
-      ) as { id: number; name: string; slug: string } | undefined;
+    const genreRow = await dbGet<{ id: number; name: string; slug: string }>(
+      "SELECT id, name, slug FROM genres WHERE id = ? OR slug = ? OR LOWER(name) = LOWER(?) LIMIT 1",
+      [Number(genreSlugOrId) || -1, String(genreSlugOrId || ""), String(genreSlugOrId || "")]
+    );
 
     if (!genreRow) {
       return Response.json({ error: "Please select a valid genre category." }, { status: 400 });
     }
 
-    // Prepare chapters
     let chaptersToInsert: Array<{ chapterNumber: number; title: string; content: string }> = [];
     if (readingType === "hosted") {
       if (Array.isArray(body.chapters) && body.chapters.length > 0) {
@@ -156,7 +149,7 @@ export async function POST(request: NextRequest) {
     }
 
     const baseSlug = slugify(title);
-    const existingSlug = db.prepare("SELECT id FROM books WHERE slug = ?").get(baseSlug);
+    const existingSlug = await dbGet("SELECT id FROM books WHERE slug = ?", [baseSlug]);
     const finalSlug = existingSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
 
     const totalWords = chaptersToInsert.reduce(
@@ -164,20 +157,20 @@ export async function POST(request: NextRequest) {
       0
     );
     const estMinutes = Math.max(5, Math.round(totalWords / 180) || 15);
-    const resolvedCover = coverUrl || "https://archive.org/services/img/nolimetangere20228gut";
+    const resolvedCover = coverUrl || "https://archive.org/services/img/socialcancer00rizaiala";
+    const nowStr = utcNow();
+    const verifiedAt = isVerified ? nowStr : null;
 
-    let bookId = 0;
-    db.exec("BEGIN");
-    try {
-      const bookRes = db
-        .prepare(`
-          INSERT INTO books (
-            title, slug, author, description, synopsis, keywords, genre_id, cover_url,
-            publication_year, language, reading_type, publication_status, is_featured,
-            estimated_reading_minutes, created_by
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `)
-        .run(
+    let linkedUserNotification: { userId: number; reqTitle: string } | null = null;
+
+    const bookId = await dbTransaction(async (tx) => {
+      const bookRes = await tx.run(
+        `INSERT INTO books (
+           title, slug, author, description, synopsis, keywords, genre_id, cover_url,
+           publication_year, language, reading_type, publication_status, is_featured,
+           estimated_reading_minutes, created_by
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
           title,
           finalSlug,
           author,
@@ -192,77 +185,80 @@ export async function POST(request: NextRequest) {
           publicationStatus,
           isFeatured ? 1 : 0,
           estMinutes,
-          auth.user.id
-        );
-
-      bookId = Number(bookRes.lastInsertRowid);
-
-      db.prepare(`
-        INSERT INTO book_sources (
-          book_id, source_name, source_url, reading_url, copyright_status, license_info,
-          availability_type, is_verified, verified_at, external_identifier
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 1 THEN datetime('now') ELSE NULL END, ?)
-      `).run(
-        bookId,
-        sourceName,
-        sourceUrl || readingUrl || "https://salintala.local",
-        readingUrl || sourceUrl || "https://salintala.local",
-        copyrightStatus,
-        licenseInfo,
-        availabilityType,
-        isVerified ? 1 : 0,
-        isVerified ? 1 : 0,
-        externalIdentifier
+          auth.user.id,
+        ],
+        { returningId: true }
       );
 
-      const insertChapter = db.prepare(`
-        INSERT INTO book_chapters (book_id, chapter_number, title, content, word_count, estimated_minutes)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `);
+      const newId = bookRes.lastInsertRowid;
+
+      await tx.run(
+        `INSERT INTO book_sources (
+           book_id, source_name, source_url, reading_url, copyright_status, license_info,
+           availability_type, is_verified, verified_at, external_identifier
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          newId,
+          sourceName,
+          sourceUrl || readingUrl || "https://salintala.local",
+          readingUrl || sourceUrl || "https://salintala.local",
+          copyrightStatus,
+          licenseInfo,
+          availabilityType,
+          isVerified ? 1 : 0,
+          verifiedAt,
+          externalIdentifier,
+        ]
+      );
+
       for (const ch of chaptersToInsert) {
         const wc = ch.content.split(/\s+/).filter(Boolean).length;
         const mins = Math.max(2, Math.round(wc / 180));
-        insertChapter.run(bookId, ch.chapterNumber, ch.title, ch.content, wc, mins);
+        await tx.run(
+          `INSERT INTO book_chapters (book_id, chapter_number, title, content, word_count, estimated_minutes)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [newId, ch.chapterNumber, ch.title, ch.content, wc, mins]
+        );
       }
 
       if (linkedRequestId && !Number.isNaN(linkedRequestId)) {
-        const reqRow = db
-          .prepare("SELECT id, user_id, title FROM book_requests WHERE id = ?")
-          .get(linkedRequestId) as { id: number; user_id: number; title: string } | undefined;
+        const reqRow = await tx.get<{ id: number; user_id: number; title: string; admin_response: string }>(
+          "SELECT id, user_id, title, admin_response FROM book_requests WHERE id = ?",
+          [linkedRequestId]
+        );
 
         if (reqRow) {
-          db.prepare(`
-            UPDATE book_requests
-            SET status = 'added_to_library',
-                linked_book_id = ?,
-                reviewed_by = ?,
-                admin_response = CASE WHEN admin_response = '' THEN ? ELSE admin_response END,
-                updated_at = datetime('now')
-            WHERE id = ?
-          `).run(
-            bookId,
-            auth.user.id,
-            `Verified and added to SalinTala Library as "${title}".`,
-            linkedRequestId
+          const nextResponse =
+            reqRow.admin_response || `Verified and added to SalinTala Library as "${title}".`;
+          await tx.run(
+            `UPDATE book_requests
+             SET status = 'added_to_library',
+                 linked_book_id = ?,
+                 reviewed_by = ?,
+                 admin_response = ?,
+                 updated_at = ?
+             WHERE id = ?`,
+            [newId, auth.user.id, nextResponse, nowStr, linkedRequestId]
           );
-
-          notifyUser({
-            userId: reqRow.user_id,
-            type: "request_fulfilled",
-            title: "Requested Book Added to SalinTala!",
-            message: `Your requested book "${reqRow.title}" is now available in the SalinTala library.`,
-            linkUrl: `/books/${bookId}`,
-          });
+          linkedUserNotification = { userId: reqRow.user_id, reqTitle: reqRow.title };
         }
       }
 
-      db.exec("COMMIT");
-    } catch (e) {
-      db.exec("ROLLBACK");
-      throw e;
+      return newId;
+    });
+
+    if (linkedUserNotification) {
+      const notifTarget = linkedUserNotification as { userId: number; reqTitle: string };
+      await notifyUser({
+        userId: notifTarget.userId,
+        type: "request_fulfilled",
+        title: "Requested Book Added to SalinTala!",
+        message: `Your requested book "${notifTarget.reqTitle}" is now available in the SalinTala library.`,
+        linkUrl: `/books/${bookId}`,
+      });
     }
 
-    logAdminAction({
+    await logAdminAction({
       adminId: auth.user.id,
       action: "book_created",
       targetType: "book",
@@ -271,7 +267,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (publicationStatus === "published") {
-      notifyAllActiveStudents({
+      await notifyAllActiveStudents({
         type: "new_book",
         title: "Bagong Aklat sa SalinTala",
         message: `"${title}" ni ${author} (${genreRow.name}) ay mababsa na ngayon sa SalinTala.`,
@@ -279,10 +275,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const created = db
-      .prepare("SELECT * FROM books WHERE id = ?")
-      .get(bookId);
-
+    const created = await dbGet("SELECT * FROM books WHERE id = ?", [bookId]);
     return Response.json({ book: created, chaptersCount: chaptersToInsert.length }, { status: 201 });
   } catch (error) {
     return Response.json(
