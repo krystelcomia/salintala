@@ -48,6 +48,10 @@ export function isValidStudentId(studentId: string): boolean {
   return /^[a-zA-Z0-9-]{4,30}$/.test(studentId);
 }
 
+export function isValidRecoveryCode(code: string): boolean {
+  return /^\d{6}$/.test(code);
+}
+
 export function formatReadingDuration(totalSeconds: number): string {
   if (!totalSeconds || totalSeconds <= 0) return "0 min";
   const hours = Math.floor(totalSeconds / 3600);

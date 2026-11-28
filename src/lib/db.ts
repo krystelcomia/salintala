@@ -272,6 +272,7 @@ const SQLITE_DDL = `
     email TEXT NOT NULL UNIQUE,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    recovery_code_hash TEXT DEFAULT '',
     role TEXT NOT NULL CHECK(role IN ('student', 'admin')) DEFAULT 'student',
     status TEXT NOT NULL CHECK(status IN ('active', 'deactivated', 'restricted')) DEFAULT 'active',
     restriction_reason TEXT DEFAULT '',
@@ -489,6 +490,7 @@ const POSTGRES_DDL = `
     email TEXT NOT NULL UNIQUE,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
+    recovery_code_hash TEXT DEFAULT '',
     role TEXT NOT NULL CHECK(role IN ('student', 'admin')) DEFAULT 'student',
     status TEXT NOT NULL CHECK(status IN ('active', 'deactivated', 'restricted')) DEFAULT 'active',
     restriction_reason TEXT DEFAULT '',
@@ -749,16 +751,31 @@ async function seedCoreData(runner: DbRunner): Promise<void> {
   await seedVerifiedBooks(runner);
 }
 
+async function runSafeMigrations(runner: DbRunner, isPg: boolean): Promise<void> {
+  if (isPg) {
+    await runner.exec(
+      "ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_code_hash TEXT DEFAULT '';"
+    );
+    return;
+  }
+  const cols = await runner.all<{ name: string }>("PRAGMA table_info(users)");
+  if (!cols.some((c) => c.name === "recovery_code_hash")) {
+    await runner.exec("ALTER TABLE users ADD COLUMN recovery_code_hash TEXT DEFAULT '';");
+  }
+}
+
 async function ensureInitialized(): Promise<void> {
   if (!globalForDb.__salintalaInitPromise) {
     globalForDb.__salintalaInitPromise = (async () => {
       if (isPostgresMode()) {
         const runner = makePgRunner(getPgPool());
         await runner.exec(POSTGRES_DDL);
+        await runSafeMigrations(runner, true);
         await seedCoreData(runner);
       } else {
         const runner = makeSqliteRunner(getSqliteInstance());
         await runner.exec(SQLITE_DDL);
+        await runSafeMigrations(runner, false);
         await seedCoreData(runner);
       }
     })().catch((err) => {

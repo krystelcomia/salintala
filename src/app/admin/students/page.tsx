@@ -42,6 +42,7 @@ export default function AdminStudentsPage() {
     email: "",
     username: "",
     password: "",
+    recoveryCode: "",
   });
 
   useEffect(() => {
@@ -86,7 +87,14 @@ export default function AdminStudentsPage() {
         return;
       }
       toast(`Matagumpay na naidagdag si ${d.student.full_name}.`, "success");
-      setNewStudent({ fullName: "", studentId: "", email: "", username: "", password: "" });
+      setNewStudent({
+        fullName: "",
+        studentId: "",
+        email: "",
+        username: "",
+        password: "",
+        recoveryCode: "",
+      });
       setShowAddForm(false);
       load();
     } finally {
@@ -202,10 +210,25 @@ export default function AdminStudentsPage() {
               onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
               className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
             />
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
+              placeholder="6-Digit Code sa Pagbawi (Opsyonal)"
+              value={newStudent.recoveryCode}
+              onChange={(e) =>
+                setNewStudent({
+                  ...newStudent,
+                  recoveryCode: e.target.value.replace(/\D/g, "").slice(0, 6),
+                })
+              }
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm font-mono"
+            />
             <button
               type="submit"
               disabled={creating}
-              className="rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-sm font-bold text-white transition-colors disabled:opacity-60"
+              className="sm:col-span-2 lg:col-span-3 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-sm font-bold text-white transition-colors disabled:opacity-60"
             >
               {creating ? "Ginagawa..." : "I-save ang Mag-aaral"}
             </button>

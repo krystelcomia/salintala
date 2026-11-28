@@ -2,6 +2,7 @@ import { dbGet, dbRun, hashPassword, utcNow } from "@/lib/db";
 import { notifyAllAdmins, notifyUser } from "@/lib/notifications";
 import {
   isValidEmail,
+  isValidRecoveryCode,
   isValidStudentId,
   isValidUsername,
   sanitizeSingleLine,
@@ -14,6 +15,7 @@ export interface StudentRegistrationInput {
   username: unknown;
   password: unknown;
   confirmPassword?: unknown;
+  recoveryCode?: unknown;
 }
 
 export interface CreatedStudentAccount {
@@ -33,7 +35,11 @@ type StudentCreationResult =
 /** Validates, creates, and announces a new active student account visible to admins. */
 export async function createStudentAccount(
   input: StudentRegistrationInput,
-  options: { requireConfirmPassword?: boolean; createdByAdmin?: boolean } = {}
+  options: {
+    requireConfirmPassword?: boolean;
+    requireRecoveryCode?: boolean;
+    createdByAdmin?: boolean;
+  } = {}
 ): Promise<StudentCreationResult> {
   const fullName = sanitizeSingleLine(input.fullName, 120);
   const studentId = sanitizeSingleLine(input.studentId, 30).toUpperCase();
@@ -41,6 +47,7 @@ export async function createStudentAccount(
   const username = sanitizeSingleLine(input.username, 30).toLowerCase();
   const password = typeof input.password === "string" ? input.password : "";
   const confirmPassword = typeof input.confirmPassword === "string" ? input.confirmPassword : "";
+  const recoveryCode = sanitizeSingleLine(input.recoveryCode, 12);
 
   if (!fullName || fullName.length < 2) {
     return {
@@ -81,6 +88,14 @@ export async function createStudentAccount(
   if (options.requireConfirmPassword && password !== confirmPassword) {
     return { error: { message: "Hindi magkatugma ang mga password.", status: 400 } };
   }
+  if ((options.requireRecoveryCode || recoveryCode.length > 0) && !isValidRecoveryCode(recoveryCode)) {
+    return {
+      error: {
+        message: "Ang 6-digit na code sa pagbawi ay dapat binubuo ng eksaktong 6 na numero (hal., 123456).",
+        status: 400,
+      },
+    };
+  }
 
   const dupEmail = await dbGet("SELECT id FROM users WHERE LOWER(email) = ?", [email]);
   if (dupEmail) {
@@ -96,10 +111,11 @@ export async function createStudentAccount(
   }
 
   const passwordHash = hashPassword(password);
+  const recoveryCodeHash = recoveryCode ? hashPassword(recoveryCode) : "";
   const result = await dbRun(
-    `INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, terms_accepted_at)
-     VALUES (?, ?, ?, ?, ?, 'student', 'active', ?)`,
-    [fullName, studentId, email, username, passwordHash, utcNow()],
+    `INSERT INTO users (full_name, student_id, email, username, password_hash, recovery_code_hash, role, status, terms_accepted_at)
+     VALUES (?, ?, ?, ?, ?, ?, 'student', 'active', ?)`,
+    [fullName, studentId, email, username, passwordHash, recoveryCodeHash, utcNow()],
     { returningId: true }
   );
 

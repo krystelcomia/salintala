@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { createSessionForUser, setSessionCookie } from "@/lib/auth";
+import { clearSessionCookie } from "@/lib/auth";
 import { createStudentAccount } from "@/lib/students";
 
 export async function POST(request: NextRequest) {
@@ -22,22 +22,24 @@ export async function POST(request: NextRequest) {
         username: body.username,
         password: body.password,
         confirmPassword: body.confirmPassword,
+        recoveryCode: body.recoveryCode,
       },
-      { requireConfirmPassword: true }
+      { requireConfirmPassword: true, requireRecoveryCode: true }
     );
 
     if (created.error) {
       return Response.json({ error: created.error.message }, { status: created.error.status });
     }
 
-    const userAgent = request.headers.get("user-agent") || "";
-    const { token, expiresAt } = await createSessionForUser(created.student.id, false, userAgent);
-    await setSessionCookie(token, expiresAt, false);
+    // Do not grant a session upon registration; require explicit login via /login.
+    await clearSessionCookie();
 
     return Response.json(
       {
         user: created.student,
-        redirectTo: "/student",
+        requiresLogin: true,
+        message:
+          "Matagumpay na nagawa ang iyong account at handa na itong gamitin. Mangyaring mag-sign in sa pormularyo ng pag-login upang mabuksan ang iyong dashboard.",
       },
       { status: 201 }
     );

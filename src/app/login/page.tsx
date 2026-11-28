@@ -1,10 +1,29 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, LogIn, Shield, AlertTriangle } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Eye, EyeOff, LogIn, Shield, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { useToast } from "@/components/ToastProvider";
+
+function CreatedAccountBanner() {
+  const searchParams = useSearchParams();
+  if (searchParams.get("created") !== "1") return null;
+
+  return (
+    <div
+      role="status"
+      className="mt-4 rounded-xl bg-emerald-50/95 dark:bg-emerald-950/75 border border-emerald-300 dark:border-emerald-700 px-4 py-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2"
+    >
+      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
+      <span>
+        Nagawa na ang iyong account at handa na itong gamitin. Mag-sign in sa ibaba upang
+        mabuksan ang iyong dashboard.
+      </span>
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const { toast } = useToast();
@@ -86,6 +105,10 @@ export default function LoginPage() {
           </span>
         </div>
       )}
+
+      <Suspense fallback={null}>
+        <CreatedAccountBanner />
+      </Suspense>
 
       {error && (
         <div

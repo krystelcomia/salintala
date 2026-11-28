@@ -1,18 +1,26 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
-import { dbGet, dbRun } from "@/lib/db";
+import { dbGet, dbRun, verifyPassword } from "@/lib/db";
 import { hashToken } from "@/lib/auth";
-import { sanitizeSingleLine } from "@/lib/sanitize";
+import { isValidRecoveryCode, sanitizeSingleLine } from "@/lib/sanitize";
 
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const email = sanitizeSingleLine(body.email, 160).toLowerCase();
-    const verificationCode = sanitizeSingleLine(body.identityConfirm, 60);
+    const rawIdentifier = sanitizeSingleLine(body.email, 160);
+    const identifierLower = rawIdentifier.toLowerCase();
+    const recoveryCode = sanitizeSingleLine(body.recoveryCode, 12);
 
-    if (!email || !verificationCode) {
+    if (!identifierLower || !recoveryCode) {
       return Response.json(
-        { error: "Pakilagay ang iyong nakarehistrong email at ID ng Mag-aaral (o Username) upang maberipika." },
+        { error: "Pakilagay ang iyong nakarehistrong email at 6-digit na code sa pagbawi." },
+        { status: 400 }
+      );
+    }
+
+    if (!isValidRecoveryCode(recoveryCode)) {
+      return Response.json(
+        { error: "Ang code sa pagbawi ay dapat binubuo ng eksaktong 6 na numero (hal., 123456)." },
         { status: 400 }
       );
     }
@@ -20,20 +28,19 @@ export async function POST(request: NextRequest) {
     const user = await dbGet<{
       id: number;
       email: string;
-      username: string;
-      student_id: string | null;
       status: string;
+      recovery_code_hash: string | null;
     }>(
-      `SELECT id, email, username, student_id, status
+      `SELECT id, email, status, recovery_code_hash
        FROM users
        WHERE LOWER(email) = ?
        LIMIT 1`,
-      [email]
+      [identifierLower]
     );
 
     if (!user) {
       return Response.json(
-        { error: "Walang natagpuang account para sa mga detalyeng iyon." },
+        { error: "Walang natagpuang account para sa nakalagay na email." },
         { status: 404 }
       );
     }
@@ -45,13 +52,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const matchesStudentId =
-      user.student_id && user.student_id.toUpperCase() === verificationCode.toUpperCase();
-    const matchesUsername = user.username.toLowerCase() === verificationCode.toLowerCase();
-
-    if (!matchesStudentId && !matchesUsername) {
+    if (!user.recovery_code_hash || !verifyPassword(recoveryCode, user.recovery_code_hash)) {
       return Response.json(
-        { error: "Hindi nagtugma ang mga detalye. Kumpirmahin ang iyong email at ID ng Mag-aaral o Username." },
+        { error: "Mali ang iyong 6-digit na code sa pagbawi. Gamitin ang eksaktong code na itinakda mo noong ginawa ang account." },
         { status: 400 }
       );
     }
@@ -68,13 +71,13 @@ export async function POST(request: NextRequest) {
 
     return Response.json({
       ok: true,
-      message: "Naberipika ang pagkakakilanlan. Magpatuloy sa pagtatakda ng bagong password sa loob ng 30 minuto.",
+      message: "Naberipika ang iyong 6-digit na code sa pagbawi. Magtakda ng bagong password sa loob ng 30 minuto.",
       resetUrl: `/reset-password?token=${rawToken}`,
       token: rawToken,
     });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Password recovery request failed." },
+      { error: error instanceof Error ? error.message : "Nabigo ang pagbawi ng password." },
       { status: 500 }
     );
   }

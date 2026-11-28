@@ -62,8 +62,9 @@ export async function POST(request: NextRequest) {
         email: body.email,
         username: body.username,
         password: body.password,
+        recoveryCode: body.recoveryCode,
       },
-      { requireConfirmPassword: false, createdByAdmin: true }
+      { requireConfirmPassword: false, requireRecoveryCode: false, createdByAdmin: true }
     );
 
     if (created.error) {

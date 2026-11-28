@@ -9,19 +9,24 @@ import { AppLogo } from "@/components/AppLogo";
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
-  const [identityConfirm, setIdentityConfirm] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!/^\d{6}$/.test(recoveryCode)) {
+      setError("Ang code sa pagbawi ay dapat binubuo ng eksaktong 6 na numero (hal., 123456).");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, identityConfirm }),
+        body: JSON.stringify({ email, recoveryCode }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -43,9 +48,10 @@ export default function ForgotPasswordPage() {
         <h1 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE] mt-6">
           Pagbawi ng Password
         </h1>
-        <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Beripikahin ang iyong nakarehistrong email at ID ng Mag-aaral (o Username) upang makabuo
-          ng isahang-gamit na token sa pag-reset ng password.
+        <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1 leading-relaxed">
+          Ilagay ang iyong nakarehistrong email at ang itinakdang{" "}
+          <strong className="text-[#142642] dark:text-[#FAF6EE]">6-digit na code sa pagbawi</strong>.
+          Ang code na ito ang tanging paraan upang ma-reset ang iyong password.
         </p>
 
         {error && (
@@ -75,19 +81,23 @@ export default function ForgotPasswordPage() {
 
           <div>
             <label
-              htmlFor="fp-id"
+              htmlFor="fp-recovery-code"
               className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
             >
-              ID ng Mag-aaral o Username
+              6-Digit na Code sa Pagbawi
             </label>
             <input
-              id="fp-id"
+              id="fp-recovery-code"
               type="text"
+              inputMode="numeric"
+              pattern="\d{6}"
+              maxLength={6}
               required
-              value={identityConfirm}
-              onChange={(e) => setIdentityConfirm(e.target.value)}
-              placeholder="2026-00123 o username"
-              className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
+              autoComplete="off"
+              value={recoveryCode}
+              onChange={(e) => setRecoveryCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder="Hal., 123456"
+              className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 font-mono text-base tracking-[0.35em] focus:border-[#C68B2C] focus:outline-none"
             />
           </div>
 
