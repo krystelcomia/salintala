@@ -180,7 +180,7 @@ export function PortalShell({
           >
             <span className="flex items-center gap-3 min-w-0">
               <Icon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span className="leading-snug">{item.label}</span>
             </span>
             {item.badgeKey === "notifications" && unreadCount > 0 && (
               <span
@@ -252,10 +252,10 @@ export function PortalShell({
         }`}
       >
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#172030] dark:text-[#F4EFE6] truncate">
+          <p className="text-sm font-semibold text-[#172030] dark:text-[#F4EFE6] break-words leading-snug">
             {user.full_name}
           </p>
-          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] truncate">
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] break-words leading-snug">
             @{user.username} {user.student_id ? `• ${user.student_id}` : ""}
           </p>
         </div>
@@ -283,10 +283,10 @@ export function PortalShell({
   return (
     <div className="min-h-screen flex bg-[#FAF6EE] dark:bg-[#0B1322]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#131E33] border-r border-[#E5DCCB] dark:border-[#243554] z-30 overflow-hidden">
-        <div className="h-16 px-5 border-b border-[#E5DCCB] dark:border-[#243554] flex items-center justify-between gap-2 shrink-0">
-          <AppLogo href={user.role === "admin" ? "/admin" : "/student"} />
-          <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1F3150] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#142642] dark:text-[#E5A93C] shrink-0">
+      <aside className="hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#131E33] border-r border-[#E5DCCB] dark:border-[#243554] z-30 overflow-hidden">
+        <div className="h-16 px-3.5 border-b border-[#E5DCCB] dark:border-[#243554] flex items-center justify-between gap-2 shrink-0">
+          <AppLogo size="sidebar" href={user.role === "admin" ? "/admin" : "/student"} />
+          <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1F3150] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-normal text-[#142642] dark:text-[#E5A93C] shrink-0 whitespace-nowrap">
             {roleLabel}
           </span>
         </div>
@@ -303,17 +303,22 @@ export function PortalShell({
             className="fixed inset-0 bg-black/50 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white dark:bg-[#131E33] flex flex-col h-dvh max-h-dvh overflow-hidden shadow-2xl z-10">
-            <div className="h-16 px-5 border-b border-[#E5DCCB] dark:border-[#243554] flex items-center justify-between shrink-0">
-              <AppLogo href={user.role === "admin" ? "/admin" : "/student"} />
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Isara ang menu ng nabigasyon"
-                className="p-2 rounded-lg hover:bg-[#F3ECE0] dark:hover:bg-[#1F3150]"
-              >
-                <X className="w-5 h-5" />
-              </button>
+          <aside className="relative w-80 max-w-[92vw] bg-white dark:bg-[#131E33] flex flex-col h-dvh max-h-dvh overflow-hidden shadow-2xl z-10">
+            <div className="h-16 px-3.5 border-b border-[#E5DCCB] dark:border-[#243554] flex items-center justify-between gap-2 shrink-0">
+              <AppLogo size="sidebar" href={user.role === "admin" ? "/admin" : "/student"} />
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1F3150] px-2 py-0.5 text-[9px] font-bold uppercase tracking-normal text-[#142642] dark:text-[#E5A93C] whitespace-nowrap">
+                  {roleLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Isara ang menu ng nabigasyon"
+                  className="p-1.5 rounded-lg hover:bg-[#F3ECE0] dark:hover:bg-[#1F3150]"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col">
               {renderLinks(() => setMobileOpen(false))}
@@ -324,7 +329,7 @@ export function PortalShell({
       )}
 
       {/* Pangunahing Nilalaman */}
-      <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-80 flex flex-col min-w-0">
         <header className="sticky top-0 z-20 bg-[#FAF6EE]/90 dark:bg-[#0B1322]/90 backdrop-blur-md border-b border-[#E5DCCB] dark:border-[#243554]">
           <div className="px-3 sm:px-4 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
