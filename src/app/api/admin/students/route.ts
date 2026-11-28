@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { dbAll } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
+import { logAdminAction } from "@/lib/audit";
 import { sanitizeSingleLine } from "@/lib/sanitize";
+import { createStudentAccount } from "@/lib/students";
 
 export async function GET(request: NextRequest) {
   const auth = await requireApiAdmin();
@@ -45,4 +47,42 @@ export async function GET(request: NextRequest) {
   );
 
   return Response.json({ students });
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireApiAdmin();
+  if (auth.error) return auth.error;
+
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const created = await createStudentAccount(
+      {
+        fullName: body.fullName,
+        studentId: body.studentId,
+        email: body.email,
+        username: body.username,
+        password: body.password,
+      },
+      { requireConfirmPassword: false, createdByAdmin: true }
+    );
+
+    if (created.error) {
+      return Response.json({ error: created.error.message }, { status: created.error.status });
+    }
+
+    await logAdminAction({
+      adminId: auth.user.id,
+      action: "student_created",
+      targetType: "user",
+      targetId: created.student.id,
+      details: `Provisioned student account for ${created.student.full_name} (@${created.student.username}, ID: ${created.student.student_id})`,
+    });
+
+    return Response.json({ student: created.student }, { status: 201 });
+  } catch (error) {
+    return Response.json(
+      { error: error instanceof Error ? error.message : "Hindi magawa ang account ng mag-aaral." },
+      { status: 500 }
+    );
+  }
 }

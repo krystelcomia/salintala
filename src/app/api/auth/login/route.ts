@@ -6,12 +6,17 @@ import { sanitizeSingleLine } from "@/lib/sanitize";
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const identifier = sanitizeSingleLine(body.identifier, 160).toLowerCase();
+    const rawIdentifier = sanitizeSingleLine(body.identifier, 160);
+    const identifierLower = rawIdentifier.toLowerCase();
+    const identifierUpper = rawIdentifier.toUpperCase();
     const password = typeof body.password === "string" ? body.password : "";
     const rememberMe = Boolean(body.rememberMe);
 
-    if (!identifier || !password) {
-      return Response.json({ error: "Pakilagay ang iyong email o username at password." }, { status: 400 });
+    if (!identifierLower || !password) {
+      return Response.json(
+        { error: "Pakilagay ang iyong email, username, o ID ng mag-aaral at password." },
+        { status: 400 }
+      );
     }
 
     const user = await dbGet<{
@@ -27,9 +32,11 @@ export async function POST(request: NextRequest) {
     }>(
       `SELECT id, full_name, student_id, email, username, password_hash, role, status, restriction_reason
        FROM users
-       WHERE LOWER(email) = ? OR LOWER(username) = ?
+       WHERE LOWER(email) = ?
+          OR LOWER(username) = ?
+          OR (student_id IS NOT NULL AND UPPER(student_id) = ?)
        LIMIT 1`,
-      [identifier, identifier]
+      [identifierLower, identifierLower, identifierUpper]
     );
 
     if (!user || !verifyPassword(password, user.password_hash)) {
@@ -61,7 +68,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     return Response.json(
-      { error: error instanceof Error ? error.message : "Login failed." },
+      { error: error instanceof Error ? error.message : "Hindi nagtagumpay ang pag-sign in." },
       { status: 500 }
     );
   }

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { dbAll, dbGet, dbRun, utcNow } from "@/lib/db";
+import { dbAll, dbGet, dbRun, hashPassword, utcNow } from "@/lib/db";
 import { requireApiAdmin } from "@/lib/auth";
 import { logAdminAction } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications";
@@ -93,20 +93,56 @@ export async function PATCH(
   }
 
   const body = (await request.json()) as Record<string, unknown>;
-  const status = body.status;
-  const restrictionReason = sanitizeSingleLine(body.restrictionReason || "", 300);
-
-  if (status !== "active" && status !== "deactivated" && status !== "restricted") {
-    return Response.json({ error: "Status must be active, restricted, or deactivated." }, { status: 400 });
-  }
-
   const target = await dbGet<{ id: number; full_name: string; username: string }>(
     "SELECT id, full_name, username FROM users WHERE id = ? AND role = 'student'",
     [studentId]
   );
 
   if (!target) {
-    return Response.json({ error: "Student account not found." }, { status: 404 });
+    return Response.json({ error: "Hindi natagpuan ang account ng mag-aaral." }, { status: 404 });
+  }
+
+  if (body.action === "reset_password") {
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+    if (newPassword.length < 8) {
+      return Response.json(
+        { error: "Ang bagong password ay dapat may hindi bababa sa 8 karakter." },
+        { status: 400 }
+      );
+    }
+
+    await dbRun("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
+      hashPassword(newPassword),
+      utcNow(),
+      studentId,
+    ]);
+    await dbRun("DELETE FROM sessions WHERE user_id = ?", [studentId]);
+
+    await logAdminAction({
+      adminId: auth.user.id,
+      action: "student_password_reset",
+      targetType: "user",
+      targetId: studentId,
+      details: `Reset password for ${target.full_name} (@${target.username})`,
+    });
+
+    await notifyUser({
+      userId: studentId,
+      type: "security",
+      title: "Na-reset ng Tagapangasiwa ang Password",
+      message:
+        "Itinakda ng tagapangasiwa ang iyong bagong password upang makapag-sign in ka muli sa iyong dashboard.",
+      linkUrl: "/login",
+    });
+
+    return Response.json({ ok: true, message: "Matagumpay na na-reset ang password ng mag-aaral." });
+  }
+
+  const status = body.status;
+  const restrictionReason = sanitizeSingleLine(body.restrictionReason || "", 300);
+
+  if (status !== "active" && status !== "deactivated" && status !== "restricted") {
+    return Response.json({ error: "Ang katayuan ay dapat active, restricted, o deactivated." }, { status: 400 });
   }
 
   await dbRun(

@@ -52,16 +52,18 @@ export default function StudentDashboardPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    Promise.all([
-      fetch("/api/auth/me").then((r) => r.json()),
-      fetch("/api/student/dashboard").then((r) => r.json()),
-    ])
-      .then(([meRes, dashRes]) => {
-        if (meRes.user) setUser(meRes.user);
-        if (dashRes.error) {
-          setError(dashRes.error);
+    Promise.all([fetch("/api/auth/me"), fetch("/api/student/dashboard")])
+      .then(async ([meRes, dashRes]) => {
+        if (meRes.status === 401 || dashRes.status === 401) {
+          window.location.assign("/login");
+          return;
+        }
+        const [meData, dashData] = await Promise.all([meRes.json(), dashRes.json()]);
+        if (meData.user) setUser(meData.user);
+        if (dashData.error) {
+          setError(dashData.error);
         } else {
-          setData(dashRes);
+          setData(dashData);
         }
       })
       .catch(() => setError("Hindi maikarga ang datos ng iyong talaan."))

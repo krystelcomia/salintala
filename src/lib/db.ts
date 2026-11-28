@@ -134,16 +134,33 @@ const globalForDb = globalThis as unknown as {
 };
 
 function getPostgresUrl(): string {
-  return (
+  const direct =
+    process.env.DATABASE_URL_POOLED ||
     process.env.DATABASE_URL ||
     process.env.POSTGRES_URL ||
-    process.env.DATABASE_URL_POOLED ||
-    ""
-  );
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.STORAGE_DATABASE_URL ||
+    process.env.NEON_DATABASE_URL;
+  if (direct) return direct;
+
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      val &&
+      /^.*_(DATABASE_URL|POSTGRES_URL)(_POOLED)?$/i.test(key) &&
+      (val.startsWith("postgres://") || val.startsWith("postgresql://"))
+    ) {
+      return val;
+    }
+  }
+  return "";
 }
 
 export function isPostgresMode(): boolean {
   return Boolean(getPostgresUrl());
+}
+
+export function isPersistentDatabase(): boolean {
+  return isPostgresMode() || process.env.VERCEL !== "1";
 }
 
 function toPgPlaceholders(sql: string): string {
@@ -716,10 +733,11 @@ async function seedCoreData(runner: DbRunner): Promise<void> {
   if (!existingAdmin) {
     await runner.run(
       `INSERT INTO users (full_name, student_id, email, username, password_hash, role, status, bio, terms_accepted_at)
-       VALUES (?, NULL, ?, ?, ?, 'admin', 'active', ?, ?)`,
+       VALUES (?, NULL, ?, ?, ?, 'admin', 'active', ?, ?)
+       ON CONFLICT DO NOTHING`,
       [
         "Tagapangasiwa ng SalinTala",
-        adminEmail,
+        adminEmail.toLowerCase(),
         "admin_salintala",
         hashPassword(adminPassword),
         "Punong Tagapangasiwa ng SalinTala Digital Filipino Library",

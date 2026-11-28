@@ -102,6 +102,24 @@ export default function StudentProfileAnalyticsPage() {
     }
   };
 
+  const resetStudentPassword = async () => {
+    const newPassword = window.prompt(
+      `Ilagay ang bagong password para kay ${data?.student.full_name} (hindi bababa sa 8 karakter):`
+    );
+    if (!newPassword) return;
+    const res = await fetch(`/api/admin/students/${params.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "reset_password", newPassword }),
+    });
+    const payload = await res.json();
+    if (res.ok) {
+      toast(payload.message || "Na-reset ang password ng mag-aaral.", "success");
+    } else {
+      toast(payload.error || "Hindi ma-reset ang password.", "error");
+    }
+  };
+
   if (loading) return <div className="h-60 rounded-2xl bg-[#EFE7D8] animate-pulse" />;
   if (!data) return <div className="text-sm text-red-600">Hindi natagpuan ang profile ng mag-aaral.</div>;
 
@@ -133,12 +151,19 @@ export default function StudentProfileAnalyticsPage() {
             @{student.username} • {student.email} • ID: {student.student_id || "—"}
           </p>
           <p className="text-xs text-[#526074]">
-            Nakarehistro: {new Date(student.created_at + "Z").toLocaleDateString()} • Huling pag-login:{" "}
-            {student.last_login_at ? new Date(student.last_login_at + "Z").toLocaleString() : "Hindi pa"}
+            Nakarehistro: {new Date(String(student.created_at).replace(" ", "T") + "Z").toLocaleDateString()} • Huling pag-login:{" "}
+            {student.last_login_at ? new Date(String(student.last_login_at).replace(" ", "T") + "Z").toLocaleString() : "Hindi pa"}
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={resetStudentPassword}
+            className="rounded-xl border border-[#142642] dark:border-[#C68B2C] px-3 py-1.5 text-xs font-semibold text-[#142642] dark:text-[#E5A93C]"
+          >
+            I-reset ang Password
+          </button>
           <button
             type="button"
             onClick={() => changeStatus("active")}

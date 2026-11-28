@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, UserPlus, Check } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Check, AlertTriangle } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { useToast } from "@/components/ToastProvider";
 
 export default function RegisterPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [form, setForm] = useState({
     fullName: "",
@@ -23,6 +21,18 @@ export default function RegisterPage() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [nonPersistentWarning, setNonPersistentWarning] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.persistent === false) {
+          setNonPersistentWarning(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,8 +64,7 @@ export default function RegisterPage() {
         return;
       }
       toast("Matagumpay na nagawa ang account! Maligayang pagdating sa SALINTALA.", "success");
-      router.push(data.redirectTo || "/student");
-      router.refresh();
+      window.location.assign(data.redirectTo || "/student");
     } catch {
       setError("Nagkaroon ng problema sa koneksiyon habang ginagawa ang account.");
     } finally {
@@ -99,6 +108,16 @@ export default function RegisterPage() {
       <p className="text-sm text-[#39485E] dark:text-[#C5D1E2] mt-1">
         Kinakailangan ang lahat ng patlang. Hiwalay na itinatakda ang mga account ng tagapangasiwa.
       </p>
+
+      {nonPersistentWarning && (
+        <div className="mt-4 rounded-xl bg-amber-50/95 dark:bg-amber-950/75 border border-amber-300 dark:border-amber-700 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+          <span>
+            Paalala: Walang nakakonektang <code>DATABASE_URL</code> sa Vercel; ang account ay
+            pansamantala lamang hanggang sa mailagay ang Neon/Postgres database.
+          </span>
+        </div>
+      )}
 
       {error && (
         <div

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, ShieldAlert, UserCheck, UserX, Eye } from "lucide-react";
+import { Search, ShieldAlert, UserCheck, UserX, Eye, UserPlus, AlertTriangle } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { formatReadingDuration } from "@/lib/sanitize";
 
@@ -33,6 +33,25 @@ export default function AdminStudentsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nonPersistentWarning, setNonPersistentWarning] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newStudent, setNewStudent] = useState({
+    fullName: "",
+    studentId: "",
+    email: "",
+    username: "",
+    password: "",
+  });
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.persistent === false) setNonPersistentWarning(true);
+      })
+      .catch(() => {});
+  }, []);
 
   const load = () => {
     setLoading(true);
@@ -51,6 +70,29 @@ export default function AdminStudentsPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, statusFilter]);
+
+  const handleCreateStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newStudent),
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        toast(d.error || "Hindi magawa ang account ng mag-aaral.", "error");
+        return;
+      }
+      toast(`Matagumpay na naidagdag si ${d.student.full_name}.`, "success");
+      setNewStudent({ fullName: "", studentId: "", email: "", username: "", password: "" });
+      setShowAddForm(false);
+      load();
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const updateStatus = async (student: StudentRow, nextStatus: "active" | "restricted" | "deactivated") => {
     let restrictionReason = "";
@@ -80,15 +122,96 @@ export default function AdminStudentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Pamamahala ng Account ng Mag-aaral
-        </h1>
-        <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Maghanap ng account ng mag-aaral, subaybayan ang pagbabasa, at pamahalaan ang katayuan ng
-          pag-access.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+            Pamamahala ng Account ng Mag-aaral
+          </h1>
+          <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
+            Maghanap ng account ng mag-aaral, magdagdag ng bagong account, at pamahalaan ang
+            katayuan ng pag-access.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAddForm((v) => !v)}
+          className="inline-flex items-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-xs font-bold text-white transition-colors"
+        >
+          <UserPlus className="w-4 h-4" />
+          {showAddForm ? "Isara ang Pormularyo" : "Magdagdag ng Mag-aaral"}
+        </button>
       </div>
+
+      {nonPersistentWarning && (
+        <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-700 p-4 text-xs sm:text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+          <span>
+            Paalala: Hindi pa nakakonekta ang <code>DATABASE_URL</code> (Neon/Postgres) sa proyektong
+            ito sa Vercel. Gumagamit ang server ng pansamantalang <code>/tmp/salintala.db</code>{" "}
+            kaya nawawala ang mga bagong account pagkatapos mag-deploy o lumipat ng serverless
+            instance. Ikonekta ang Neon database sa Vercel Storage upang manatili ang lahat ng
+            account.
+          </span>
+        </div>
+      )}
+
+      {showAddForm && (
+        <form
+          onSubmit={handleCreateStudent}
+          className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 space-y-4 shadow-xs"
+        >
+          <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
+            Magrehistro ng Bagong Account ng Mag-aaral
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input
+              required
+              placeholder="Buong Pangalan"
+              value={newStudent.fullName}
+              onChange={(e) => setNewStudent({ ...newStudent, fullName: e.target.value })}
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
+            />
+            <input
+              required
+              placeholder="ID ng Mag-aaral (hal., 2026-00123)"
+              value={newStudent.studentId}
+              onChange={(e) => setNewStudent({ ...newStudent, studentId: e.target.value })}
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
+            />
+            <input
+              required
+              type="email"
+              placeholder="Email Address"
+              value={newStudent.email}
+              onChange={(e) => setNewStudent({ ...newStudent, email: e.target.value })}
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
+            />
+            <input
+              required
+              placeholder="Username"
+              value={newStudent.username}
+              onChange={(e) => setNewStudent({ ...newStudent, username: e.target.value })}
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
+            />
+            <input
+              required
+              type="password"
+              minLength={8}
+              placeholder="Pansamantalang Password (8+ karakter)"
+              value={newStudent.password}
+              onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
+              className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
+            />
+            <button
+              type="submit"
+              disabled={creating}
+              className="rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-sm font-bold text-white transition-colors disabled:opacity-60"
+            >
+              {creating ? "Ginagawa..." : "I-save ang Mag-aaral"}
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4 flex flex-wrap gap-3">
         <div className="flex-1 min-w-[240px] relative">
@@ -170,7 +293,7 @@ export default function AdminStudentsPage() {
                       {formatReadingDuration(s.total_reading_seconds)}
                     </td>
                     <td className="px-4 py-3.5 text-xs text-[#526074]">
-                      {new Date(s.created_at + "Z").toLocaleDateString()}
+                      {new Date(String(s.created_at).replace(" ", "T") + "Z").toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">

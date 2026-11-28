@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogIn, Shield } from "lucide-react";
+import { Eye, EyeOff, LogIn, Shield, AlertTriangle } from "lucide-react";
 import { AuthSplitShell } from "@/components/AuthSplitShell";
 import { useToast } from "@/components/ToastProvider";
 
 export default function LoginPage() {
-  const router = useRouter();
   const { toast } = useToast();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -16,6 +14,18 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [nonPersistentWarning, setNonPersistentWarning] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.persistent === false) {
+          setNonPersistentWarning(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,8 +43,7 @@ export default function LoginPage() {
         return;
       }
       toast(`Maligayang pagbabalik, ${data.user.full_name}!`, "success");
-      router.push(data.redirectTo || "/student");
-      router.refresh();
+      window.location.assign(data.redirectTo || "/student");
     } catch {
       setError("Nagkaroon ng problema sa koneksiyon habang nag-sa-sign in. Pakisubukan muli.");
     } finally {
@@ -64,8 +73,19 @@ export default function LoginPage() {
         Mag-sign In sa SALINTALA
       </h2>
       <p className="text-sm text-[#526074] dark:text-[#C5D1E2] mt-1">
-        Ilagay ang iyong email o username at password.
+        Ilagay ang iyong email, username, o ID ng mag-aaral at password.
       </p>
+
+      {nonPersistentWarning && (
+        <div className="mt-4 rounded-xl bg-amber-50/95 dark:bg-amber-950/75 border border-amber-300 dark:border-amber-700 px-4 py-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+          <span>
+            Paalala: Pansamantalang database lamang ang aktibo sa Vercel (walang{" "}
+            <code>DATABASE_URL</code>). Hindi mapapanatili ang mga bagong rehistro kapag muling
+            nag-deploy hanggang sa maikonekta ang Neon/Postgres database.
+          </span>
+        </div>
+      )}
 
       {error && (
         <div
@@ -82,7 +102,7 @@ export default function LoginPage() {
             htmlFor="identifier"
             className="block text-xs font-semibold uppercase tracking-wider text-[#39485E] dark:text-[#C5D1E2] mb-1.5"
           >
-            Email o Username
+            Email, Username, o ID ng Mag-aaral
           </label>
           <input
             id="identifier"
@@ -92,7 +112,7 @@ export default function LoginPage() {
             autoComplete="username"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="mag-aaral@unibersidad.edu.ph o username"
+            placeholder="email@paaralan.edu.ph, username, o 2026-00123"
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE]/85 dark:bg-[#0E182A]/80 px-4 py-3 text-sm text-[#172030] dark:text-[#F4EFE6] focus:border-[#C68B2C] focus:outline-none"
           />
         </div>

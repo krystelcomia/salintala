@@ -84,7 +84,8 @@ export async function seedVerifiedBooks(runner: DbRunner): Promise<void> {
       `INSERT INTO book_sources (
         book_id, source_name, source_url, reading_url, copyright_status, license_info,
         availability_type, is_verified, verified_at, external_identifier
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+      ON CONFLICT(book_id) DO NOTHING`,
       [
         bookId,
         b.sourceName,
@@ -103,7 +104,8 @@ export async function seedVerifiedBooks(runner: DbRunner): Promise<void> {
       const mins = Math.max(2, Math.round(wc / 180));
       await runner.run(
         `INSERT INTO book_chapters (book_id, chapter_number, title, content, word_count, estimated_minutes)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(book_id, chapter_number) DO NOTHING`,
         [bookId, ch.chapterNumber, ch.title, ch.content, wc, mins]
       );
     }

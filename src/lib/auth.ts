@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { dbGet, dbRun, utcNow } from "./db";
 
@@ -53,11 +53,16 @@ export async function createSessionForUser(
 
 export async function setSessionCookie(token: string, expiresAt: Date, rememberMe: boolean): Promise<void> {
   const cookieStore = await cookies();
+  const headerStore = await headers();
+  const forwardedProto = headerStore.get("x-forwarded-proto") || "";
+  const useSecureCookie =
+    process.env.VERCEL === "1" || forwardedProto.split(",")[0].trim() === "https";
+
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecureCookie,
     ...(rememberMe ? { expires: expiresAt } : {}),
   });
 }

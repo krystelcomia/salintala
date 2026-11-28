@@ -1,4 +1,4 @@
-import { dbGet, isPostgresMode } from "@/lib/db";
+import { dbGet, isPersistentDatabase, isPostgresMode } from "@/lib/db";
 
 export async function GET() {
   try {
@@ -7,6 +7,7 @@ export async function GET() {
       ok: true,
       genresCount: row?.count ?? 0,
       engine: isPostgresMode() ? "postgres" : "sqlite",
+      persistent: isPersistentDatabase(),
     });
   } catch (error) {
     return Response.json(
