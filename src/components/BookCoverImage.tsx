@@ -41,7 +41,7 @@ export function BookCoverImage({
   return (
     <img
       src={src}
-      alt={`Cover of ${title}`}
+      alt={`Pabalat ng ${title}`}
       loading="lazy"
       onError={() => setFailed(true)}
       className={`object-cover bg-[#EFE7D8] dark:bg-[#192842] ${className}`}

@@ -48,29 +48,29 @@ interface NavItem {
 }
 
 const STUDENT_NAV: NavItem[] = [
-  { label: "Dashboard", href: "/student", icon: LayoutDashboard },
-  { label: "Explore Books", href: "/student/explore", icon: Compass },
-  { label: "My Library", href: "/student/library", icon: Library },
-  { label: "Continue Reading", href: "/student/continue-reading", icon: BookOpenCheck },
-  { label: "Reading History", href: "/student/history", icon: History },
-  { label: "Favorites", href: "/student/favorites", icon: Heart },
-  { label: "Book Requests", href: "/student/requests", icon: BookPlus },
-  { label: "Notifications", href: "/student/notifications", icon: Bell, badgeKey: "notifications" },
-  { label: "Profile and Settings", href: "/student/profile", icon: UserCog },
+  { label: "Pangunahing Talaan", href: "/student", icon: LayoutDashboard },
+  { label: "Galugarin ang mga Aklat", href: "/student/explore", icon: Compass },
+  { label: "Aking Aklatan", href: "/student/library", icon: Library },
+  { label: "Magpatuloy sa Pagbabasa", href: "/student/continue-reading", icon: BookOpenCheck },
+  { label: "Kasaysayan ng Pagbabasa", href: "/student/history", icon: History },
+  { label: "Mga Paborito", href: "/student/favorites", icon: Heart },
+  { label: "Mga Hiling na Aklat", href: "/student/requests", icon: BookPlus },
+  { label: "Mga Abiso", href: "/student/notifications", icon: Bell, badgeKey: "notifications" },
+  { label: "Profile at Mga Setting", href: "/student/profile", icon: UserCog },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-  { label: "Student Management", href: "/admin/students", icon: Users },
-  { label: "Book Management", href: "/admin/books", icon: BookMarked },
-  { label: "Discover Online Books", href: "/admin/discover", icon: Globe2 },
-  { label: "Book Requests", href: "/admin/requests", icon: ClipboardList },
-  { label: "Book Analytics", href: "/admin/analytics", icon: BarChart3 },
-  { label: "Student Reading Activity", href: "/admin/activity", icon: Activity },
-  { label: "Reviews and Comments", href: "/admin/reviews", icon: MessageSquareQuote },
-  { label: "Notifications", href: "/admin/notifications", icon: Bell, badgeKey: "notifications" },
-  { label: "Reports", href: "/admin/reports", icon: FileSpreadsheet },
-  { label: "Settings", href: "/admin/settings", icon: Settings },
+  { label: "Pangunahing Talaan", href: "/admin", icon: LayoutDashboard },
+  { label: "Pamamahala ng Mag-aaral", href: "/admin/students", icon: Users },
+  { label: "Pamamahala ng mga Aklat", href: "/admin/books", icon: BookMarked },
+  { label: "Maghanap ng Aklat Online", href: "/admin/discover", icon: Globe2 },
+  { label: "Mga Hiling na Aklat", href: "/admin/requests", icon: ClipboardList },
+  { label: "Analitika ng mga Aklat", href: "/admin/analytics", icon: BarChart3 },
+  { label: "Aktibidad sa Pagbabasa", href: "/admin/activity", icon: Activity },
+  { label: "Mga Pagsusuri at Komento", href: "/admin/reviews", icon: MessageSquareQuote },
+  { label: "Mga Abiso", href: "/admin/notifications", icon: Bell, badgeKey: "notifications" },
+  { label: "Mga Ulat", href: "/admin/reports", icon: FileSpreadsheet },
+  { label: "Mga Setting", href: "/admin/settings", icon: Settings },
 ];
 
 export function PortalShell({
@@ -150,14 +150,16 @@ export function PortalShell({
     </nav>
   );
 
+  const roleLabel = user.role === "admin" ? "Tagapangasiwa" : "Mag-aaral";
+
   return (
     <div className="min-h-screen flex bg-[#FAF6EE] dark:bg-[#0B1322]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-white dark:bg-[#131E33] border-r border-[#E5DCCB] dark:border-[#243554] z-30">
-        <div className="px-5 py-5 border-b border-[#EFE7D8] dark:border-[#243554] flex items-center justify-between">
+        <div className="px-5 py-5 border-b border-[#EFE7D8] dark:border-[#243554] flex items-center justify-between gap-2">
           <AppLogo href={user.role === "admin" ? "/admin" : "/student"} />
-          <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1F3150] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#142642] dark:text-[#E5A93C]">
-            {user.role}
+          <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1F3150] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#142642] dark:text-[#E5A93C] shrink-0">
+            {roleLabel}
           </span>
         </div>
 
@@ -179,7 +181,7 @@ export function PortalShell({
             className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-3 py-2 text-xs font-semibold text-[#142642] dark:text-[#F4EFE6] hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:hover:bg-red-950/50 dark:hover:text-red-300 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5" />
-            {loggingOut ? "Signing out..." : "Sign Out"}
+            {loggingOut ? "Nagla-log out..." : "Mag-sign Out"}
           </button>
         </div>
       </aside>
@@ -197,7 +199,7 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label="Close navigation menu"
+                aria-label="Isara ang menu ng nabigasyon"
                 className="p-2 rounded-lg hover:bg-[#F3ECE0] dark:hover:bg-[#1F3150]"
               >
                 <X className="w-5 h-5" />
@@ -213,14 +215,14 @@ export function PortalShell({
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#142642] text-white py-2.5 text-xs font-semibold"
               >
                 <LogOut className="w-4 h-4" />
-                Sign Out
+                Mag-sign Out
               </button>
             </div>
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Pangunahing Nilalaman */}
       <div className="flex-1 lg:pl-72 flex flex-col min-w-0">
         <header className="sticky top-0 z-20 bg-[#FAF6EE]/90 dark:bg-[#0B1322]/90 backdrop-blur-md border-b border-[#E5DCCB] dark:border-[#243554]">
           <div className="px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -228,7 +230,7 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                aria-label="Open navigation menu"
+                aria-label="Buksan ang menu ng nabigasyon"
                 className="lg:hidden p-2 rounded-xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554]"
               >
                 <Menu className="w-5 h-5" />
@@ -242,16 +244,18 @@ export function PortalShell({
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label="Toggle reading theme"
+                aria-label="Palitan ang tema ng pagbabasa"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] px-3 py-2 text-xs font-semibold text-[#142642] dark:text-[#E5A93C] hover:border-[#C68B2C] transition-colors"
               >
                 {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                <span className="hidden sm:inline">{theme === "dark" ? "Day Mode" : "Night Mode"}</span>
+                <span className="hidden sm:inline">
+                  {theme === "dark" ? "Modong Maliwanag" : "Modong Madilim"}
+                </span>
               </button>
 
               <Link
                 href={user.role === "admin" ? "/admin/notifications" : "/student/notifications"}
-                aria-label="Notifications"
+                aria-label="Mga Abiso"
                 className="relative p-2.5 rounded-xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] hover:border-[#C68B2C] transition-colors"
               >
                 <Bell className="w-4 h-4 text-[#142642] dark:text-[#F4EFE6]" />

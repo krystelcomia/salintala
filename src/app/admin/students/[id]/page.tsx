@@ -55,6 +55,18 @@ interface StudentDetailPayload {
   }>;
 }
 
+const ACCOUNT_STATUS_LABEL: Record<string, string> = {
+  active: "Aktibo",
+  restricted: "Limitado",
+  deactivated: "Hindi Aktibo",
+};
+
+const PROGRESS_STATUS_LABEL: Record<string, string> = {
+  want_to_read: "Nais Basahin",
+  reading: "Kasalukuyang Binabasa",
+  completed: "Tapos Na",
+};
+
 export default function StudentProfileAnalyticsPage() {
   const { toast } = useToast();
   const params = useParams<{ id: string }>();
@@ -70,26 +82,28 @@ export default function StudentProfileAnalyticsPage() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.id]);
 
   const changeStatus = async (status: "active" | "restricted" | "deactivated") => {
+    const label = ACCOUNT_STATUS_LABEL[status] || status;
     const reason =
       status === "active"
         ? ""
-        : window.prompt(`Reason for setting status to ${status}:`, data?.student.restriction_reason || "") || "";
+        : window.prompt(`Dahilan ng pagtatakda ng katayuan sa ${label}:`, data?.student.restriction_reason || "") || "";
     const res = await fetch(`/api/admin/students/${params.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status, restrictionReason: reason }),
     });
     if (res.ok) {
-      toast(`Account updated to ${status}.`, "success");
+      toast(`Na-update ang account sa ${label}.`, "success");
       load();
     }
   };
 
   if (loading) return <div className="h-60 rounded-2xl bg-[#EFE7D8] animate-pulse" />;
-  if (!data) return <div className="text-sm text-red-600">Student profile not found.</div>;
+  if (!data) return <div className="text-sm text-red-600">Hindi natagpuan ang profile ng mag-aaral.</div>;
 
   const { student, readingProgress, sessions, reviews, requests } = data;
   const totalSeconds = readingProgress.reduce((s, r) => s + (r.total_reading_seconds || 0), 0);
@@ -102,7 +116,7 @@ export default function StudentProfileAnalyticsPage() {
         href="/admin/students"
         className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526074] hover:text-[#142642]"
       >
-        <ArrowLeft className="w-4 h-4" /> Back to Student Management
+        <ArrowLeft className="w-4 h-4" /> Bumalik sa Pamamahala ng Mag-aaral
       </Link>
 
       <div className="rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 flex flex-wrap items-start justify-between gap-4">
@@ -112,15 +126,15 @@ export default function StudentProfileAnalyticsPage() {
               {student.full_name}
             </h1>
             <span className="rounded-full bg-[#F3ECE0] dark:bg-[#1E2E4A] px-3 py-0.5 text-xs font-bold uppercase">
-              {student.status}
+              {ACCOUNT_STATUS_LABEL[student.status] || student.status}
             </span>
           </div>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">
             @{student.username} • {student.email} • ID: {student.student_id || "—"}
           </p>
           <p className="text-xs text-[#526074]">
-            Registered: {new Date(student.created_at + "Z").toLocaleDateString()} • Last login:{" "}
-            {student.last_login_at ? new Date(student.last_login_at + "Z").toLocaleString() : "Never"}
+            Nakarehistro: {new Date(student.created_at + "Z").toLocaleDateString()} • Huling pag-login:{" "}
+            {student.last_login_at ? new Date(student.last_login_at + "Z").toLocaleString() : "Hindi pa"}
           </p>
         </div>
 
@@ -130,48 +144,48 @@ export default function StudentProfileAnalyticsPage() {
             onClick={() => changeStatus("active")}
             className="rounded-xl border border-emerald-400 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
           >
-            Activate
+            Gawing Aktibo
           </button>
           <button
             type="button"
             onClick={() => changeStatus("restricted")}
             className="rounded-xl border border-amber-400 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300"
           >
-            Restrict
+            Limitahan
           </button>
           <button
             type="button"
             onClick={() => changeStatus("deactivated")}
             className="rounded-xl border border-red-400 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300"
           >
-            Deactivate
+            Gawing Hindi Aktibo
           </button>
         </div>
       </div>
 
-      {/* Metrics */}
+      {/* Mga Sukatan */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4">
           <span className="text-xs text-[#526074] flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-[#C68B2C]" /> Currently Reading
+            <BookOpen className="w-3.5 h-3.5 text-[#C68B2C]" /> Kasalukuyang Binabasa
           </span>
           <p className="text-2xl font-bold mt-1">{ongoingCount}</p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4">
           <span className="text-xs text-[#526074] flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Completed Books
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Natapos na Aklat
           </span>
           <p className="text-2xl font-bold mt-1">{completedCount}</p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4">
           <span className="text-xs text-[#526074] flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-[#142642]" /> Total Reading Time
+            <Clock className="w-3.5 h-3.5 text-[#142642]" /> Kabuuang Oras ng Pagbabasa
           </span>
           <p className="text-2xl font-bold mt-1">{formatReadingDuration(totalSeconds)}</p>
         </div>
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4">
           <span className="text-xs text-[#526074] flex items-center gap-1.5">
-            <Star className="w-3.5 h-3.5 text-[#C68B2C]" /> Reviews / Requests
+            <Star className="w-3.5 h-3.5 text-[#C68B2C]" /> Mga Pagsusuri / Hiling
           </span>
           <p className="text-2xl font-bold mt-1">
             {reviews.length} / {requests.length}
@@ -179,22 +193,22 @@ export default function StudentProfileAnalyticsPage() {
         </div>
       </div>
 
-      {/* Reading Progress */}
+      {/* Progreso sa Pagbabasa */}
       <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
-        <h2 className="font-serif-literary text-lg font-bold">Reading Activity & Progress</h2>
+        <h2 className="font-serif-literary text-lg font-bold">Aktibidad at Progreso sa Pagbabasa</h2>
         {readingProgress.length === 0 ? (
-          <p className="text-sm text-[#526074]">This student has not started any books yet.</p>
+          <p className="text-sm text-[#526074]">Wala pang nasisimulang aklat ang mag-aaral na ito.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase text-[#526074] border-b border-[#EFE7D8] dark:border-[#243554]">
                 <tr>
-                  <th className="py-2.5 pr-4">Book</th>
-                  <th className="py-2.5 pr-4">Genre</th>
-                  <th className="py-2.5 pr-4">Status</th>
-                  <th className="py-2.5 pr-4">Progress</th>
-                  <th className="py-2.5 pr-4">Position</th>
-                  <th className="py-2.5">Last Activity</th>
+                  <th className="py-2.5 pr-4">Aklat</th>
+                  <th className="py-2.5 pr-4">Kategorya</th>
+                  <th className="py-2.5 pr-4">Katayuan</th>
+                  <th className="py-2.5 pr-4">Progreso</th>
+                  <th className="py-2.5 pr-4">Posisyon</th>
+                  <th className="py-2.5">Huling Aktibidad</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFE7D8] dark:divide-[#243554]">
@@ -202,7 +216,9 @@ export default function StudentProfileAnalyticsPage() {
                   <tr key={rp.id}>
                     <td className="py-3 pr-4 font-semibold">{rp.book_title}</td>
                     <td className="py-3 pr-4 text-xs">{rp.genre_name}</td>
-                    <td className="py-3 pr-4 text-xs capitalize">{rp.status.replace("_", " ")}</td>
+                    <td className="py-3 pr-4 text-xs">
+                      {PROGRESS_STATUS_LABEL[rp.status] || rp.status}
+                    </td>
                     <td className="py-3 pr-4 font-bold">{Math.round(rp.progress_percent)}%</td>
                     <td className="py-3 pr-4 text-xs text-[#526074]">{rp.last_position_label || "—"}</td>
                     <td className="py-3 text-xs text-[#526074]">
@@ -216,12 +232,14 @@ export default function StudentProfileAnalyticsPage() {
         )}
       </div>
 
-      {/* Student Reviews */}
+      {/* Mga Pagsusuri at Sesyon */}
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-3">
-          <h2 className="font-serif-literary text-lg font-bold">Student Reviews ({reviews.length})</h2>
+          <h2 className="font-serif-literary text-lg font-bold">
+            Mga Pagsusuri ng Mag-aaral ({reviews.length})
+          </h2>
           {reviews.length === 0 ? (
-            <p className="text-sm text-[#526074]">No reviews written yet.</p>
+            <p className="text-sm text-[#526074]">Wala pang naisusulat na pagsusuri.</p>
           ) : (
             reviews.map((r) => (
               <div key={r.id} className="rounded-xl bg-[#FAF6EE] dark:bg-[#0E182A] p-3 text-xs space-y-1">
@@ -236,15 +254,21 @@ export default function StudentProfileAnalyticsPage() {
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-3">
-          <h2 className="font-serif-literary text-lg font-bold">Recent Sessions ({sessions.length})</h2>
+          <h2 className="font-serif-literary text-lg font-bold">
+            Kamakailang Mga Sesyon ({sessions.length})
+          </h2>
           {sessions.length === 0 ? (
-            <p className="text-sm text-[#526074]">No reading sessions recorded.</p>
+            <p className="text-sm text-[#526074]">Wala pang naitalang sesyon ng pagbabasa.</p>
           ) : (
             sessions.slice(0, 10).map((s) => (
-              <div key={s.id} className="flex justify-between text-xs py-1.5 border-b border-[#EFE7D8] dark:border-[#243554]">
+              <div
+                key={s.id}
+                className="flex justify-between text-xs py-1.5 border-b border-[#EFE7D8] dark:border-[#243554]"
+              >
                 <span className="font-semibold">{s.book_title}</span>
                 <span className="text-[#526074]">
-                  {formatReadingDuration(s.duration_seconds)} • {new Date(s.ended_at + "Z").toLocaleDateString()}
+                  {formatReadingDuration(s.duration_seconds)} •{" "}
+                  {new Date(s.ended_at + "Z").toLocaleDateString()}
                 </span>
               </div>
             ))

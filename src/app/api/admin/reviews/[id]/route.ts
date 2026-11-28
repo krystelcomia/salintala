@@ -53,8 +53,8 @@ export async function PATCH(
     await notifyUser({
       userId: rev.user_id,
       type: "moderation",
-      title: "Review Moderated",
-      message: `Your review on "${rev.book_title}" was hidden by an administrator. ${hiddenReason}`,
+      title: "Minoderate ang Pagsusuri",
+      message: `Ang iyong pagsusuri sa "${rev.book_title}" ay itinago ng tagapangasiwa. ${hiddenReason}`,
       linkUrl: `/books/${rev.book_id}`,
     });
   }

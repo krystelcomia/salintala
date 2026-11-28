@@ -10,6 +10,12 @@ interface GenreOption {
   name: string;
 }
 
+const STATUS_LABEL: Record<string, string> = {
+  active: "Aktibo",
+  restricted: "Limitado",
+  deactivated: "Hindi Aktibo",
+};
+
 export default function StudentProfilePage() {
   const { setTheme } = useTheme();
   const { toast } = useToast();
@@ -83,11 +89,11 @@ export default function StudentProfilePage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast(data.error || "Unable to save profile.", "error");
+        toast(data.error || "Hindi mai-save ang profile.", "error");
         return;
       }
       setTheme(profile.themePreference);
-      toast("Profile preferences saved.", "success");
+      toast("Nai-save ang mga kagustuhan sa profile.", "success");
     } finally {
       setSavingProfile(false);
     }
@@ -104,10 +110,10 @@ export default function StudentProfilePage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast(data.error || "Unable to update password.", "error");
+        toast(data.error || "Hindi ma-update ang password.", "error");
         return;
       }
-      toast("Password changed successfully.", "success");
+      toast("Matagumpay na napalitan ang password.", "success");
       setPasswords({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } finally {
       setSavingPassword(false);
@@ -122,10 +128,11 @@ export default function StudentProfilePage() {
     <div className="space-y-8 max-w-4xl">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Profile and Settings
+          Profile at Mga Setting
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Manage your reading preferences, favorite Filipino genres, and account security.
+          Pamahalaan ang iyong mga kagustuhan sa pagbabasa, paboritong kategoryang Pilipino, at
+          seguridad ng account.
         </p>
       </div>
 
@@ -136,17 +143,17 @@ export default function StudentProfilePage() {
         <div className="flex items-center justify-between gap-4 border-b border-[#EFE7D8] dark:border-[#243554] pb-4">
           <div className="flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-[#C68B2C]" />
-            <h2 className="font-serif-literary text-lg font-bold">Student Information</h2>
+            <h2 className="font-serif-literary text-lg font-bold">Impormasyon ng Mag-aaral</h2>
           </div>
           <span className="rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 px-3 py-1 text-xs font-bold uppercase">
-            {profile.status}
+            {STATUS_LABEL[profile.status] || profile.status}
           </span>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-              Full Name
+              Buong Pangalan
             </label>
             <input
               type="text"
@@ -158,7 +165,7 @@ export default function StudentProfilePage() {
           </div>
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-              Student ID
+              ID ng Mag-aaral
             </label>
             <input
               type="text"
@@ -193,20 +200,20 @@ export default function StudentProfilePage() {
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-            Reader Bio
+            Paglalarawan Bilang Mambabasa
           </label>
           <textarea
             rows={2}
             value={profile.bio}
             onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-            placeholder="Share your favorite Filipino authors or literary interests..."
+            placeholder="Ibahagi ang iyong mga paboritong manunulat na Pilipino o interes sa panitikan..."
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
           />
         </div>
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-2">
-            Preferred Genres (used for book recommendations)
+            Mga Paboritong Kategorya (ginagamit para sa mga rekomendasyon)
           </label>
           <div className="flex flex-wrap gap-2">
             {genres.map((g) => {
@@ -231,9 +238,9 @@ export default function StudentProfilePage() {
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-2">
-            Default Reading Theme
+            Nakatalagang Tema ng Pagbabasa
           </label>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             {(["light", "dark"] as const).map((mode) => (
               <button
                 key={mode}
@@ -245,7 +252,7 @@ export default function StudentProfilePage() {
                     : "border-[#E5DCCB] dark:border-[#2C4266]"
                 }`}
               >
-                {mode === "light" ? "Warm Cream (Day Mode)" : "Midnight Navy (Night Mode)"}
+                {mode === "light" ? "Mainit na Krema (Modong Maliwanag)" : "Madilim na Asul (Modong Madilim)"}
               </button>
             ))}
           </div>
@@ -257,25 +264,25 @@ export default function StudentProfilePage() {
           className="inline-flex items-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-5 py-2.5 text-sm font-bold text-white"
         >
           <Save className="w-4 h-4" />
-          {savingProfile ? "Saving..." : "Save Profile Settings"}
+          {savingProfile ? "Sine-save..." : "I-save ang mga Setting ng Profile"}
         </button>
       </form>
 
-      {/* Change Password */}
+      {/* Palitan ang Password */}
       <form
         onSubmit={handleChangePassword}
         className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4 shadow-xs"
       >
         <div className="flex items-center gap-2">
           <Shield className="w-5 h-5 text-[#C68B2C]" />
-          <h2 className="font-serif-literary text-lg font-bold">Change Password</h2>
+          <h2 className="font-serif-literary text-lg font-bold">Palitan ang Password</h2>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
           <input
             type="password"
             required
-            placeholder="Current password"
+            placeholder="Kasalukuyang password"
             value={passwords.currentPassword}
             onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
             className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -284,7 +291,7 @@ export default function StudentProfilePage() {
             type="password"
             required
             minLength={8}
-            placeholder="New password (8+ chars)"
+            placeholder="Bagong password (8+ karakter)"
             value={passwords.newPassword}
             onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
             className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -293,7 +300,7 @@ export default function StudentProfilePage() {
             type="password"
             required
             minLength={8}
-            placeholder="Confirm new password"
+            placeholder="Kumpirmahin ang bagong password"
             value={passwords.confirmPassword}
             onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
             className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -305,7 +312,7 @@ export default function StudentProfilePage() {
           disabled={savingPassword}
           className="rounded-xl border border-[#142642] dark:border-[#C68B2C] px-5 py-2.5 text-xs font-bold text-[#142642] dark:text-[#E5A93C]"
         >
-          {savingPassword ? "Updating..." : "Update Password"}
+          {savingPassword ? "Pinapalitan..." : "I-update ang Password"}
         </button>
       </form>
     </div>

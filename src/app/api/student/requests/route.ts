@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
 
   if (user.status === "restricted") {
     return Response.json(
-      { error: `Your account is restricted from submitting book requests: ${user.restriction_reason || "Contact Admin"}` },
+      { error: `Limitado ang iyong account sa paghiling ng aklat: ${user.restriction_reason || "Makipag-ugnayan sa Tagapangasiwa"}` },
       { status: 403 }
     );
   }
@@ -42,16 +42,16 @@ export async function POST(request: NextRequest) {
     const additionalMessage = sanitizeText(body.additionalMessage || "", 1200);
 
     if (!title || title.length < 2) {
-      return Response.json({ error: "Please provide the book title." }, { status: 400 });
+      return Response.json({ error: "Pakilagay ang pamagat ng aklat." }, { status: 400 });
     }
     if (!genreName) {
-      return Response.json({ error: "Please select a genre." }, { status: 400 });
+      return Response.json({ error: "Pakipili ang kategorya." }, { status: 400 });
     }
     if (sourceUrl && !isValidHttpUrl(sourceUrl)) {
-      return Response.json({ error: "Source URL must start with http:// or https://." }, { status: 400 });
+      return Response.json({ error: "Ang URL ng pinagmulan ay dapat magsimula sa http:// o https://." }, { status: 400 });
     }
     if (!reason || reason.length < 5) {
-      return Response.json({ error: "Please explain why you are requesting this book." }, { status: 400 });
+      return Response.json({ error: "Pakipaliwanag kung bakit mo hinihiling ang aklat na ito." }, { status: 400 });
     }
 
     const res = await dbRun(
@@ -66,15 +66,15 @@ export async function POST(request: NextRequest) {
     await notifyUser({
       userId: user.id,
       type: "request_received",
-      title: "Book Request Received",
-      message: `Your request for "${title}" has been submitted and is pending administrator review.`,
+      title: "Natanggap ang Hiling na Aklat",
+      message: `Naisumite na ang iyong hiling para sa "${title}" at kasalukuyang naghihintay ng pagsusuri ng tagapangasiwa.`,
       linkUrl: "/student/requests",
     });
 
     await notifyAllAdmins({
       type: "book_request",
-      title: "New Student Book Request",
-      message: `${user.full_name} (@${user.username}) requested "${title}" (${genreName}).`,
+      title: "Bagong Hiling na Aklat ng Mag-aaral",
+      message: `Hiniling ni ${user.full_name} (@${user.username}) ang "${title}" (${genreName}).`,
       linkUrl: "/admin/requests",
     });
 

@@ -29,15 +29,15 @@ export default function RegisterPage() {
     setError("");
 
     if (form.password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      setError("Ang password ay dapat may hindi bababa sa 8 karakter.");
       return;
     }
     if (form.password !== form.confirmPassword) {
-      setError("Password and confirm password do not match.");
+      setError("Hindi magkatugma ang password at kumpirmasyon ng password.");
       return;
     }
     if (!form.termsAccepted) {
-      setError("Please read and accept the Terms and Conditions.");
+      setError("Pakibasa at tanggapin muna ang Mga Tuntunin at Kundisyon.");
       return;
     }
 
@@ -50,14 +50,14 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to create account.");
+        setError(data.error || "Hindi magawa ang account.");
         return;
       }
-      toast("Account created! Welcome to SALINTALA.", "success");
+      toast("Matagumpay na nagawa ang account! Maligayang pagdating sa SALINTALA.", "success");
       router.push(data.redirectTo || "/student");
       router.refresh();
     } catch {
-      setError("Network error while creating account.");
+      setError("Nagkaroon ng problema sa koneksiyon habang ginagawa ang account.");
     } finally {
       setLoading(false);
     }
@@ -72,14 +72,15 @@ export default function RegisterPage() {
             Sumali sa Komunidad ng mga Mambabasa.
           </h1>
           <p className="text-sm sm:text-base text-[#D3DFEE] leading-relaxed">
-            Create your verified student reading account to track reading history, save favorites,
-            bookmark chapters, and request Filipino books.
+            Gumawa ng beripikadong account ng mag-aaral upang masubaybayan ang kasaysayan ng
+            pagbabasa, mai-save ang mga paborito, makapaglagay ng bookmark, at makahiling ng mga
+            aklat Pilipino.
           </p>
           <ul className="space-y-2.5 text-sm text-[#E8EEF6]">
             {[
-              "Personalized reading dashboard and progress sync",
-              "Curated Filipino novels, epics, poetry, and essays",
-              "Book request submissions reviewed by librarians",
+              "Nakaangkop na dashboard ng pagbabasa at awtomatikong pag-save ng progreso",
+              "Piling mga nobelang Pilipino, epiko, tula, at sanaysay",
+              "Mga hiling na aklat na sinusuri ng mga tagapangasiwa ng aklatan",
             ].map((item) => (
               <li key={item} className="flex items-center gap-2.5">
                 <span className="h-5 w-5 rounded-full bg-[#C68B2C] text-[#0B1322] flex items-center justify-center shrink-0">
@@ -98,10 +99,11 @@ export default function RegisterPage() {
       <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-7 sm:p-8 shadow-lg">
           <h2 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Student Sign Up
+            Pagpaparehistro ng Mag-aaral
           </h2>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-            All fields are required. Administrator accounts are provisioned separately.
+            Kinakailangan ang lahat ng patlang. Hiwalay na itinatakda ang mga account ng
+            tagapangasiwa.
           </p>
 
           {error && (
@@ -116,8 +118,11 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="fullName" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-                  Full Name
+                <label
+                  htmlFor="fullName"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
+                  Buong Pangalan
                 </label>
                 <input
                   id="fullName"
@@ -130,8 +135,11 @@ export default function RegisterPage() {
                 />
               </div>
               <div>
-                <label htmlFor="studentId" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-                  Student ID
+                <label
+                  htmlFor="studentId"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
+                  ID ng Mag-aaral
                 </label>
                 <input
                   id="studentId"
@@ -147,7 +155,10 @@ export default function RegisterPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
+                <label
+                  htmlFor="email"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
                   Email Address
                 </label>
                 <input
@@ -156,12 +167,15 @@ export default function RegisterPage() {
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="juan@school.edu.ph"
+                  placeholder="juan@paaralan.edu.ph"
                   className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm focus:border-[#C68B2C] focus:outline-none"
                 />
               </div>
               <div>
-                <label htmlFor="username" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
+                <label
+                  htmlFor="username"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
                   Username
                 </label>
                 <input
@@ -178,8 +192,11 @@ export default function RegisterPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="reg-password" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-                  Password (min. 8 chars)
+                <label
+                  htmlFor="reg-password"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
+                  Password (min. 8 karakter)
                 </label>
                 <div className="relative">
                   <input
@@ -191,13 +208,13 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="Create password"
+                    placeholder="Gumawa ng password"
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 pr-10 text-sm focus:border-[#C68B2C] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label="Toggle password visibility"
+                    aria-label="Ipakita o itago ang password"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526074]"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -206,8 +223,11 @@ export default function RegisterPage() {
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-                  Confirm Password
+                <label
+                  htmlFor="confirmPassword"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+                >
+                  Kumpirmahin ang Password
                 </label>
                 <div className="relative">
                   <input
@@ -219,13 +239,13 @@ export default function RegisterPage() {
                     autoComplete="new-password"
                     value={form.confirmPassword}
                     onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-                    placeholder="Repeat password"
+                    placeholder="Ulitin ang password"
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 pr-10 text-sm focus:border-[#C68B2C] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirm((v) => !v)}
-                    aria-label="Toggle confirm password visibility"
+                    aria-label="Ipakita o itago ang kumpirmasyon ng password"
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-[#526074]"
                   >
                     {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -242,11 +262,11 @@ export default function RegisterPage() {
                 className="mt-0.5 h-4 w-4 rounded border-[#E5DCCB] text-[#142642]"
               />
               <span>
-                I agree to the{" "}
+                Sumasang-ayon ako sa{" "}
                 <strong className="text-[#142642] dark:text-[#E5A93C]">
-                  SALINTALA Terms and Conditions
+                  Mga Tuntunin at Kundisyon ng SALINTALA
                 </strong>
-                , including respectful literary reviews and ethical academic reading conduct.
+                , kabilang ang magalang na pagbibigay ng pagsusuri at etikal na pagbabasa.
               </span>
             </label>
 
@@ -256,14 +276,14 @@ export default function RegisterPage() {
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:hover:bg-[#B4781A] dark:text-[#0B1322] py-3.5 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-60"
             >
               <UserPlus className="w-4 h-4" />
-              {loading ? "Creating Account..." : "Create Student Account"}
+              {loading ? "Ginagawa ang Account..." : "Gumawa ng Account ng Mag-aaral"}
             </button>
           </form>
 
           <p className="mt-5 text-center text-sm text-[#526074] dark:text-[#9FB0C7]">
-            Already registered?{" "}
+            Nakapagrehistro na ba?{" "}
             <Link href="/login" className="font-bold text-[#142642] dark:text-[#E5A93C] hover:underline">
-              Sign In
+              Mag-sign In
             </Link>
           </p>
         </div>

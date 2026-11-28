@@ -115,12 +115,13 @@ export function BookDetailsClient({
           }
         }
       })
-      .catch(() => setError("Unable to load book details."))
+      .catch(() => setError("Hindi maikarga ang mga detalye ng aklat."))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     loadBook(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId]);
 
   if (loading) {
@@ -130,7 +131,7 @@ export function BookDetailsClient({
   if (error || !data) {
     return (
       <div className="rounded-2xl bg-red-50 border border-red-200 p-6 text-sm text-red-800">
-        {error || "Book not found."}
+        {error || "Hindi natagpuan ang aklat."}
       </div>
     );
   }
@@ -149,15 +150,15 @@ export function BookDetailsClient({
       toast(
         payload.isFavorite !== undefined
           ? payload.isFavorite
-            ? "Added to Favorites."
-            : "Removed from Favorites."
-          : "Reading shelf updated.",
+            ? "Idinagdag sa Mga Paborito."
+            : "Inalis sa Mga Paborito."
+          : "Na-update ang iyong istante ng pagbabasa.",
         "success"
       );
       loadBook(false);
     } else {
       const err = await res.json();
-      toast(err.error || "Action failed.", "error");
+      toast(err.error || "Hindi nagtagumpay ang pagkilos.", "error");
     }
   };
 
@@ -173,10 +174,10 @@ export function BookDetailsClient({
       });
       const json = await res.json();
       if (!res.ok) {
-        toast(json.error || "Could not submit review.", "error");
+        toast(json.error || "Hindi nai-post ang pagsusuri.", "error");
         return;
       }
-      toast(editingReview ? "Review updated!" : "Review posted!", "success");
+      toast(editingReview ? "Na-update ang pagsusuri!" : "Nai-post na ang pagsusuri!", "success");
       setEditingReview(false);
       loadBook(false);
     } finally {
@@ -187,7 +188,7 @@ export function BookDetailsClient({
   const handleDeleteReview = async () => {
     const res = await fetch(`/api/books/${book.id}/reviews`, { method: "DELETE" });
     if (res.ok) {
-      toast("Your review was deleted.", "info");
+      toast("Tinanggal ang iyong pagsusuri.", "info");
       setComment("");
       setRating(5);
       setEditingReview(false);
@@ -204,12 +205,12 @@ export function BookDetailsClient({
 
   const primaryCtaLabel =
     progress?.status === "reading"
-      ? `Continue Reading (${Math.round(progress.progress_percent)}%)`
+      ? `Magpatuloy sa Pagbabasa (${Math.round(progress.progress_percent)}%)`
       : book.reading_type === "hosted"
-        ? "Start Reading Online"
+        ? "Simulang Basahin Online"
         : book.reading_type === "preview"
-          ? "Open Archival Preview"
-          : "Open External Reading Link";
+          ? "Buksan ang Pagsulyap sa Arkibo"
+          : "Buksan ang Panlabas na Link sa Pagbabasa";
 
   return (
     <div className="space-y-8">
@@ -219,11 +220,11 @@ export function BookDetailsClient({
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526074] dark:text-[#9FB0C7] hover:text-[#142642] dark:hover:text-[#E5A93C]"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Library
+          Bumalik sa Aklatan
         </Link>
       </div>
 
-      {/* Main Book Header Card */}
+      {/* Pangunahing Kard ng Aklat */}
       <section className="rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 shadow-sm">
         <div className="grid md:grid-cols-12 gap-8">
           <div className="md:col-span-4 lg:col-span-3">
@@ -250,14 +251,14 @@ export function BookDetailsClient({
                 }`}
               >
                 {book.reading_type === "hosted"
-                  ? "Hosted Full Text on SalinTala"
+                  ? "Buong Tekstong Nakahost sa SalinTala"
                   : book.reading_type === "preview"
-                    ? "Authorized External Preview"
-                    : "Authorized External Reading Link"}
+                    ? "Awtorisadong Panlabas na Pagsulyap"
+                    : "Awtorisadong Panlabas na Link"}
               </span>
               {book.is_verified ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-950/50 px-3 py-1 text-xs font-semibold text-blue-800 dark:text-blue-300">
-                  <ShieldCheck className="w-3.5 h-3.5" /> Verified Source
+                  <ShieldCheck className="w-3.5 h-3.5" /> Beripikadong Sanggunian
                 </span>
               ) : null}
             </div>
@@ -267,19 +268,19 @@ export function BookDetailsClient({
                 {book.title}
               </h1>
               <p className="text-base font-medium text-[#526074] dark:text-[#9FB0C7] mt-1">
-                by {book.author}
+                ni {book.author}
               </p>
             </div>
 
-            {/* Metrics */}
+            {/* Mga Sukatan */}
             <div className="flex flex-wrap items-center gap-6 py-3 border-y border-[#EFE7D8] dark:border-[#243554] text-sm">
               <div className="flex items-center gap-1.5">
                 <Star className="w-4 h-4 fill-[#C68B2C] text-[#C68B2C]" />
                 <span className="font-bold text-[#142642] dark:text-[#FAF6EE]">
-                  {stats.avg_rating ? Number(stats.avg_rating).toFixed(1) : "No ratings yet"}
+                  {stats.avg_rating ? Number(stats.avg_rating).toFixed(1) : "Wala pang marka"}
                 </span>
                 <span className="text-xs text-[#526074] dark:text-[#9FB0C7]">
-                  ({stats.review_count} {stats.review_count === 1 ? "review" : "reviews"})
+                  ({stats.review_count} pagsusuri)
                 </span>
               </div>
 
@@ -287,43 +288,47 @@ export function BookDetailsClient({
                 <Users className="w-4 h-4 text-[#C68B2C]" />
                 <span>
                   <strong className="text-[#142642] dark:text-[#FAF6EE]">{stats.readers_count}</strong>{" "}
-                  student readers
+                  mambabasang mag-aaral
                 </span>
               </div>
 
               <div className="flex items-center gap-1.5 text-[#526074] dark:text-[#9FB0C7]">
                 <Clock className="w-4 h-4 text-[#C68B2C]" />
-                <span>~{book.estimated_reading_minutes} min read</span>
+                <span>~{book.estimated_reading_minutes} min na pagbabasa</span>
               </div>
 
               {book.publication_year && (
                 <div className="text-[#526074] dark:text-[#9FB0C7]">
-                  Year: <strong className="text-[#142642] dark:text-[#FAF6EE]">{book.publication_year}</strong>
+                  Taon:{" "}
+                  <strong className="text-[#142642] dark:text-[#FAF6EE]">
+                    {book.publication_year}
+                  </strong>
                 </div>
               )}
 
               <div className="text-[#526074] dark:text-[#9FB0C7]">
-                Language: <strong className="text-[#142642] dark:text-[#FAF6EE]">{book.language}</strong>
+                Wika: <strong className="text-[#142642] dark:text-[#FAF6EE]">{book.language}</strong>
               </div>
             </div>
 
             <div className="space-y-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
-                Synopsis & Overview
+                Buod at Pangkalahatang-ideya
               </h2>
               <p className="text-sm sm:text-base text-[#39485E] dark:text-[#D3DFEE] leading-relaxed">
                 {book.synopsis || book.description}
               </p>
             </div>
 
-            {/* Source Attribution */}
+            {/* Pagkilala sa Pinagmulan */}
             <div className="rounded-2xl bg-[#FAF6EE] dark:bg-[#0E182A] border border-[#E5DCCB] dark:border-[#243554] p-4 text-xs space-y-1">
               <p className="font-bold text-[#142642] dark:text-[#E5A93C]">
-                Source & Copyright Attribution
+                Pagkilala sa Pinagmulan at Karapatang-ari
               </p>
               <p className="text-[#526074] dark:text-[#9FB0C7]">
-                Source: <strong>{book.source_name || "SalinTala Verified Archive"}</strong> •{" "}
-                Rights: <strong>{book.copyright_status || "Public Domain"}</strong>
+                Pinagmulan:{" "}
+                <strong>{book.source_name || "Beripikadong Arkibo ng SalinTala"}</strong> •
+                Karapatan: <strong>{book.copyright_status || "Pampublikong Domain"}</strong>
               </p>
               {book.license_info && (
                 <p className="text-[#526074] dark:text-[#9FB0C7]">{book.license_info}</p>
@@ -335,12 +340,12 @@ export function BookDetailsClient({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 font-semibold text-[#142642] dark:text-[#E5A93C] hover:underline pt-1"
                 >
-                  View Original Source Record <ExternalLink className="w-3 h-3" />
+                  Tingnan ang Orihinal na Rekord <ExternalLink className="w-3 h-3" />
                 </a>
               )}
             </div>
 
-            {/* Action Buttons */}
+            {/* Mga Pindutan ng Aksyon */}
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
                 href={`/read/${book.id}`}
@@ -364,7 +369,7 @@ export function BookDetailsClient({
                 }`}
               >
                 <Heart className={`w-4 h-4 ${isFavorite ? "fill-current" : ""}`} />
-                {isFavorite ? "Favorited" : "Add to Favorites"}
+                {isFavorite ? "Nasa Paborito" : "Idagdag sa Paborito"}
               </button>
 
               {progress?.status !== "want_to_read" && progress?.status !== "completed" && (
@@ -374,7 +379,7 @@ export function BookDetailsClient({
                   className="inline-flex items-center gap-2 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] hover:border-[#C68B2C] px-4 py-3 text-sm font-semibold"
                 >
                   <Bookmark className="w-4 h-4 text-[#C68B2C]" />
-                  Want to Read
+                  Nais Basahin
                 </button>
               )}
 
@@ -385,7 +390,7 @@ export function BookDetailsClient({
                   className="inline-flex items-center gap-2 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] hover:border-emerald-500 px-4 py-3 text-sm font-semibold"
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Mark Completed
+                  Markahang Tapos Na
                 </button>
               )}
             </div>
@@ -393,16 +398,16 @@ export function BookDetailsClient({
         </div>
       </section>
 
-      {/* Table of Contents (Hosted) */}
+      {/* Talaan ng Nilalaman */}
       {book.reading_type === "hosted" && chapters.length > 0 && (
         <section className="rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Table of Contents ({chapters.length} Chapters / Sections)
+              Talaan ng Nilalaman ({chapters.length} Kabanata / Bahagi)
             </h2>
             {progress && (
               <span className="text-xs font-semibold text-[#B4781A] dark:text-[#E5A93C]">
-                Current: Chapter {progress.current_chapter_number}
+                Kasalukuyan: Kabanata {progress.current_chapter_number}
               </span>
             )}
           </div>
@@ -415,14 +420,14 @@ export function BookDetailsClient({
               >
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[#B4781A] dark:text-[#E5A93C]">
-                    Chapter {ch.chapter_number}
+                    Kabanata {ch.chapter_number}
                   </p>
                   <p className="text-sm font-semibold text-[#172030] dark:text-[#F4EFE6] truncate">
                     {ch.title}
                   </p>
                 </div>
                 <span className="text-[11px] text-[#526074] dark:text-[#9FB0C7] shrink-0">
-                  ~{ch.estimated_minutes}m
+                  ~{ch.estimated_minutes} min
                 </span>
               </Link>
             ))}
@@ -430,36 +435,37 @@ export function BookDetailsClient({
         </section>
       )}
 
-      {/* Student Reviews & Comments */}
+      {/* Mga Pagsusuri at Komento */}
       <section className="rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Student Reviews & Comments
+              Mga Pagsusuri at Komento ng Mag-aaral
             </h2>
             <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">
-              Share your insights on this work. Each student can submit one verified rating & review.
+              Ibahagi ang iyong pananaw tungkol sa akda. Maaaring magsumite ng isang beripikadong
+              marka at pagsusuri ang bawat mag-aaral.
             </p>
           </div>
         </div>
 
-        {/* Review Form or Own Review Controls */}
-        {(!ownReview || editingReview) ? (
+        {/* Pormularyo ng Pagsusuri */}
+        {!ownReview || editingReview ? (
           <form
             onSubmit={handleReviewSubmit}
             className="rounded-2xl bg-[#FAF6EE] dark:bg-[#0E182A] border border-[#E5DCCB] dark:border-[#243554] p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-[#142642] dark:text-[#FAF6EE]">
-                {editingReview ? "Edit Your Review" : "Write a Review"}
+                {editingReview ? "I-edit ang Iyong Pagsusuri" : "Magsulat ng Pagsusuri"}
               </span>
-              <div className="flex items-center gap-1" role="radiogroup" aria-label="Star rating">
+              <div className="flex items-center gap-1" role="radiogroup" aria-label="Marka sa bituin">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
                     onClick={() => setRating(star)}
-                    aria-label={`${star} stars`}
+                    aria-label={`${star} bituin`}
                     className="p-1 focus:outline-none"
                   >
                     <Star
@@ -479,7 +485,7 @@ export function BookDetailsClient({
               rows={3}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder="Write your thoughts, reflections, or literary analysis..."
+              placeholder="Isulat ang iyong saloobin, pagninilay, o pagsusuring pampanitikan..."
               className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-white dark:bg-[#131E33] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
             />
 
@@ -489,7 +495,11 @@ export function BookDetailsClient({
                 disabled={submittingReview}
                 className="rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-5 py-2.5 text-xs font-bold text-white"
               >
-                {submittingReview ? "Saving..." : editingReview ? "Save Changes" : "Post Review"}
+                {submittingReview
+                  ? "Sine-save..."
+                  : editingReview
+                    ? "I-save ang mga Pagbabago"
+                    : "I-post ang Pagsusuri"}
               </button>
               {editingReview && (
                 <button
@@ -497,7 +507,7 @@ export function BookDetailsClient({
                   onClick={() => setEditingReview(false)}
                   className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-4 py-2.5 text-xs font-semibold"
                 >
-                  Cancel
+                  Kanselahin
                 </button>
               )}
             </div>
@@ -505,7 +515,7 @@ export function BookDetailsClient({
         ) : (
           <div className="rounded-2xl bg-[#FAF6EE] dark:bg-[#0E182A] border border-[#C68B2C]/50 p-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold text-[#142642] dark:text-[#E5A93C]">
-              You rated this book {ownReview.rating}/5 stars.
+              Binigyan mo ang aklat na ito ng {ownReview.rating}/5 bituin.
             </p>
             <div className="flex gap-2">
               <button
@@ -513,23 +523,23 @@ export function BookDetailsClient({
                 onClick={() => setEditingReview(true)}
                 className="inline-flex items-center gap-1 rounded-lg border border-[#E5DCCB] dark:border-[#2C4266] px-3 py-1.5 text-xs font-semibold"
               >
-                <Pencil className="w-3.5 h-3.5" /> Edit Review
+                <Pencil className="w-3.5 h-3.5" /> I-edit ang Pagsusuri
               </button>
               <button
                 type="button"
                 onClick={handleDeleteReview}
                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 text-red-700 dark:border-red-900 dark:text-red-300 px-3 py-1.5 text-xs font-semibold"
               >
-                <Trash2 className="w-3.5 h-3.5" /> Delete
+                <Trash2 className="w-3.5 h-3.5" /> Tanggalin
               </button>
             </div>
           </div>
         )}
 
-        {/* Review List */}
+        {/* Listahan ng mga Pagsusuri */}
         {reviews.length === 0 ? (
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7] py-4">
-            No student reviews yet. Be the first to share your thoughts!
+            Wala pang pagsusuri ng mag-aaral. Maging una sa pagbabahagi ng iyong saloobin!
           </p>
         ) : (
           <div className="space-y-4">
@@ -574,7 +584,7 @@ export function BookDetailsClient({
                     }`}
                   >
                     <ThumbsUp className="w-3.5 h-3.5" />
-                    Helpful ({rev.likes_count})
+                    Kapaki-pakinabang ({rev.likes_count})
                   </button>
                 </div>
               </div>

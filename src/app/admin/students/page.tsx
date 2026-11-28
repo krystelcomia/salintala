@@ -21,6 +21,12 @@ interface StudentRow {
   created_at: string;
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  active: "Aktibo",
+  restricted: "Limitado",
+  deactivated: "Hindi Aktibo",
+};
+
 export default function AdminStudentsPage() {
   const { toast } = useToast();
   const [q, setQ] = useState("");
@@ -43,13 +49,15 @@ export default function AdminStudentsPage() {
   useEffect(() => {
     const t = setTimeout(load, 200);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, statusFilter]);
 
   const updateStatus = async (student: StudentRow, nextStatus: "active" | "restricted" | "deactivated") => {
     let restrictionReason = "";
+    const statusWord = STATUS_LABELS[nextStatus] || nextStatus;
     if (nextStatus === "restricted" || nextStatus === "deactivated") {
       const promptRes = window.prompt(
-        `Optional reason for setting ${student.full_name} to ${nextStatus}:`,
+        `Opsyonal na dahilan sa pagtatakda kay ${student.full_name} bilang ${statusWord}:`,
         student.restriction_reason || ""
       );
       if (promptRes === null) return;
@@ -62,11 +70,11 @@ export default function AdminStudentsPage() {
       body: JSON.stringify({ status: nextStatus, restrictionReason }),
     });
     if (res.ok) {
-      toast(`Student account updated to ${nextStatus}.`, "success");
+      toast(`Na-update ang account ng mag-aaral sa ${statusWord}.`, "success");
       load();
     } else {
       const err = await res.json();
-      toast(err.error || "Update failed.", "error");
+      toast(err.error || "Hindi nagtagumpay ang pag-update.", "error");
     }
   };
 
@@ -74,10 +82,11 @@ export default function AdminStudentsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Student Account Management
+          Pamamahala ng Account ng Mag-aaral
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Search student accounts, monitor reading engagement, and manage access statuses.
+          Maghanap ng account ng mag-aaral, subaybayan ang pagbabasa, at pamahalaan ang katayuan ng
+          pag-access.
         </p>
       </div>
 
@@ -88,7 +97,7 @@ export default function AdminStudentsPage() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by full name, username, email, or student ID..."
+            placeholder="Maghanap ayon sa pangalan, username, email, o ID ng mag-aaral..."
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] pl-10 pr-4 py-2.5 text-sm"
           />
         </div>
@@ -97,10 +106,10 @@ export default function AdminStudentsPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
         >
-          <option value="all">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="restricted">Restricted</option>
-          <option value="deactivated">Deactivated</option>
+          <option value="all">Lahat ng Katayuan</option>
+          <option value="active">Aktibo</option>
+          <option value="restricted">Limitado</option>
+          <option value="deactivated">Hindi Aktibo</option>
         </select>
       </div>
 
@@ -109,26 +118,26 @@ export default function AdminStudentsPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-[#FAF6EE] dark:bg-[#0E182A] text-xs uppercase text-[#526074] dark:text-[#9FB0C7]">
               <tr>
-                <th className="px-4 py-3.5">Student</th>
-                <th className="px-4 py-3.5">Student ID</th>
-                <th className="px-4 py-3.5">Status</th>
-                <th className="px-4 py-3.5">Reading / Done</th>
-                <th className="px-4 py-3.5">Read Time</th>
-                <th className="px-4 py-3.5">Registered</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5">Mag-aaral</th>
+                <th className="px-4 py-3.5">ID ng Mag-aaral</th>
+                <th className="px-4 py-3.5">Katayuan</th>
+                <th className="px-4 py-3.5">Binabasa / Tapos</th>
+                <th className="px-4 py-3.5">Oras ng Pagbabasa</th>
+                <th className="px-4 py-3.5">Nakarehistro</th>
+                <th className="px-4 py-3.5 text-right">Mga Aksyon</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFE7D8] dark:divide-[#243554]">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-[#526074]">
-                    Loading student records...
+                    Ikinakarga ang talaan ng mga mag-aaral...
                   </td>
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-[#526074]">
-                    No registered students match your filter.
+                    Walang nakarehistrong mag-aaral na tumutugma sa iyong panala.
                   </td>
                 </tr>
               ) : (
@@ -143,7 +152,7 @@ export default function AdminStudentsPage() {
                     <td className="px-4 py-3.5 font-mono text-xs">{s.student_id || "—"}</td>
                     <td className="px-4 py-3.5">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                           s.status === "active"
                             ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
                             : s.status === "restricted"
@@ -151,11 +160,11 @@ export default function AdminStudentsPage() {
                               : "bg-red-100 text-red-900 dark:bg-red-950/60 dark:text-red-300"
                         }`}
                       >
-                        {s.status}
+                        {STATUS_LABELS[s.status] || s.status}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-xs">
-                      {s.reading_count} reading • {s.completed_count} completed
+                      {s.reading_count} binabasa • {s.completed_count} tapos
                     </td>
                     <td className="px-4 py-3.5 text-xs">
                       {formatReadingDuration(s.total_reading_seconds)}
@@ -169,13 +178,13 @@ export default function AdminStudentsPage() {
                           href={`/admin/students/${s.id}`}
                           className="inline-flex items-center gap-1 rounded-lg bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-2.5 py-1.5 text-xs font-semibold text-white"
                         >
-                          <Eye className="w-3.5 h-3.5" /> Analytics
+                          <Eye className="w-3.5 h-3.5" /> Analitika
                         </Link>
                         {s.status !== "active" && (
                           <button
                             type="button"
                             onClick={() => updateStatus(s, "active")}
-                            title="Activate account"
+                            title="I-activate ang account"
                             className="p-1.5 rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
                           >
                             <UserCheck className="w-3.5 h-3.5" />
@@ -185,7 +194,7 @@ export default function AdminStudentsPage() {
                           <button
                             type="button"
                             onClick={() => updateStatus(s, "restricted")}
-                            title="Restrict posting"
+                            title="Limitahan ang pag-post"
                             className="p-1.5 rounded-lg border border-amber-300 text-amber-700 hover:bg-amber-50"
                           >
                             <ShieldAlert className="w-3.5 h-3.5" />
@@ -195,7 +204,7 @@ export default function AdminStudentsPage() {
                           <button
                             type="button"
                             onClick={() => updateStatus(s, "deactivated")}
-                            title="Deactivate account"
+                            title="I-deactivate ang account"
                             className="p-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50"
                           >
                             <UserX className="w-3.5 h-3.5" />

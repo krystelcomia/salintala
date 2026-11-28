@@ -124,7 +124,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
         setBookStatus(res.progress?.status || "reading");
         pendingScrollRatioRef.current = initialRatio;
       })
-      .catch(() => setError("Failed to load reading interface."))
+      .catch(() => setError("Hindi maikarga ang interface sa pagbabasa."))
       .finally(() => setLoading(false));
   }, [bookId, searchParams]);
 
@@ -142,7 +142,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
       const chapNum = opts.chapterNumber ?? currentChapterRef.current;
       const ratio = opts.ratio ?? scrollRatioRef.current;
       try {
-        setSavingIndicator("Saving...");
+        setSavingIndicator("Sine-save...");
         const res = await fetch(`/api/books/${bookId}/progress`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -162,7 +162,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
             setProgressPercent(json.progress.progress_percent || 0);
             setBookStatus(json.progress.status || "reading");
           }
-          setSavingIndicator("Saved");
+          setSavingIndicator("Naka-save");
           setTimeout(() => setSavingIndicator(""), 1600);
         }
       } catch {
@@ -276,14 +276,14 @@ export function ReaderClient({ bookId }: { bookId: number }) {
       body: JSON.stringify({
         chapterNumber: currentChapter,
         positionRatio: scrollRatio,
-        note: bookmarkNote.trim() || `Chapter ${currentChapter} (${Math.round(scrollRatio * 100)}%)`,
+        note: bookmarkNote.trim() || `Kabanata ${currentChapter} (${Math.round(scrollRatio * 100)}%)`,
       }),
     });
     if (res.ok) {
       const json = await res.json();
       setData((prev) => (prev ? { ...prev, bookmarks: [json.bookmark, ...prev.bookmarks] } : prev));
       setBookmarkNote("");
-      toast("Bookmark saved.", "success");
+      toast("Nai-save ang bookmark.", "success");
     }
   };
 
@@ -295,14 +295,14 @@ export function ReaderClient({ bookId }: { bookId: number }) {
       setData((prev) =>
         prev ? { ...prev, bookmarks: prev.bookmarks.filter((b) => b.id !== bookmarkId) } : prev
       );
-      toast("Bookmark removed.", "info");
+      toast("Tinanggal ang bookmark.", "info");
     }
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FAF6EE] dark:bg-[#0B1322] p-8 flex items-center justify-center">
-        <p className="text-sm font-medium">Loading SalinTala Reader...</p>
+        <p className="text-sm font-medium">Ikinakarga ang SalinTala Reader...</p>
       </div>
     );
   }
@@ -311,9 +311,9 @@ export function ReaderClient({ bookId }: { bookId: number }) {
     return (
       <div className="min-h-screen bg-[#FAF6EE] dark:bg-[#0B1322] p-8 max-w-xl mx-auto">
         <div className="rounded-2xl bg-red-50 border border-red-200 p-6 text-sm text-red-800 space-y-3">
-          <p>{error || "Book unavailable."}</p>
+          <p>{error || "Hindi magamit ang aklat."}</p>
           <Link href="/student/explore" className="inline-block font-semibold underline">
-            Return to Explore Books
+            Bumalik sa Galugarin ang mga Aklat
           </Link>
         </div>
       </div>
@@ -322,13 +322,13 @@ export function ReaderClient({ bookId }: { bookId: number }) {
 
   const { book, chapters, bookmarks } = data;
 
-  // EXTERNAL OR PREVIEW HANDOFF MODE (Never fakes reading progress!)
+  // PANLABAS O PAGSULYAP NA MODO
   if (book.reading_type !== "hosted" || chapters.length === 0) {
     const destination = book.reading_url || book.source_url || "#";
     const handleOpenExternal = async () => {
       await persistProgress({ externalOpened: true });
       window.open(destination, "_blank", "noopener,noreferrer");
-      toast("External reading window opened. Reading status updated.", "info");
+      toast("Binuksan ang panlabas na bintana ng pagbabasa. Na-update ang katayuan.", "info");
     };
 
     return (
@@ -338,7 +338,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
             href={`/books/${book.id}`}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#526074] dark:text-[#9FB0C7]"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Book Details
+            <ArrowLeft className="w-4 h-4" /> Bumalik sa Detalye ng Aklat
           </Link>
 
           <div className="flex gap-5 items-start">
@@ -352,7 +352,9 @@ export function ReaderClient({ bookId }: { bookId: number }) {
             </div>
             <div className="space-y-2">
               <span className="inline-block rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300 px-3 py-1 text-xs font-bold">
-                {book.reading_type === "preview" ? "External Preview" : "External Reading Source"}
+                {book.reading_type === "preview"
+                  ? "Panlabas na Pagsulyap"
+                  : "Panlabas na Sanggunian sa Pagbabasa"}
               </span>
               <h1 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
                 {book.title}
@@ -364,11 +366,15 @@ export function ReaderClient({ bookId }: { bookId: number }) {
           <div className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-4 flex gap-3">
             <ShieldAlert className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="text-xs sm:text-sm text-amber-950 dark:text-amber-200 space-y-1">
-              <p className="font-bold">You are leaving SALINTALA to read on an external platform.</p>
+              <p className="font-bold">
+                Ikaw ay lalabas sa SALINTALA upang magbasa sa isang panlabas na plataporma.
+              </p>
               <p>
-                To respect copyright and archival licensing ({book.copyright_status || "External Platform"}),
-                this book opens directly on <strong>{book.source_name || "its official host"}</strong>.
-                Chapter-by-chapter progress inside the external site is not fabricated or guessed.
+                Bilang paggalang sa karapatang-ari at lisensya ng arkibo (
+                {book.copyright_status || "Panlabas na Plataporma"}), direktang magbubukas ang
+                aklat na ito sa <strong>{book.source_name || "opisyal na tagapaglathala nito"}</strong>.
+                Hindi gumagawa o nanghuhula ng progreso bawat kabanata ang SalinTala sa labas ng
+                plataporma.
               </p>
             </div>
           </div>
@@ -380,19 +386,19 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               className="inline-flex items-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] px-6 py-3 text-sm font-bold text-white shadow-sm"
             >
               <ExternalLink className="w-4 h-4" />
-              Open Authorized Source
+              Buksan ang Awtorisadong Pinagmulan
             </button>
             {bookStatus !== "completed" && (
               <button
                 type="button"
                 onClick={async () => {
                   await persistProgress({ markCompleted: true });
-                  toast("Marked as completed externally.", "success");
+                  toast("Minarkahang natapos sa panlabas na plataporma.", "success");
                 }}
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-5 py-3 text-sm font-semibold"
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                Mark Completed Externally
+                Markahang Tapos Na (Panlabas)
               </button>
             )}
           </div>
@@ -401,7 +407,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
     );
   }
 
-  // HOSTED IMMERSIVE READER
+  // NAKAPALOOB NA ONLINE READER
   const activeChapter = chapters.find((c) => c.chapter_number === currentChapter) || chapters[0];
   const prevChapter = chapters.find((c) => c.chapter_number === activeChapter.chapter_number - 1);
   const nextChapter = chapters.find((c) => c.chapter_number === activeChapter.chapter_number + 1);
@@ -440,15 +446,29 @@ export function ReaderClient({ bookId }: { bookId: number }) {
 
   const paragraphs = activeChapter.content.split(/\n{2,}/).filter((p) => p.trim().length > 0);
 
+  const fontLabels: Record<"sm" | "base" | "lg" | "xl", string> = {
+    sm: "Maliit",
+    base: "Katamtaman",
+    lg: "Malaki",
+    xl: "Mas Malaki",
+  };
+
+  const spacingLabels: Record<"compact" | "normal" | "relaxed" | "wide", string> = {
+    compact: "Siksik",
+    normal: "Karaniwan",
+    relaxed: "Maluwag",
+    wide: "Malapad",
+  };
+
   return (
     <div className={`min-h-screen transition-colors duration-200 ${themeClasses}`}>
-      {/* Top Distraction-Free Toolbar */}
+      {/* Itaas na Toolbar */}
       <header className={`sticky top-0 z-30 border-b backdrop-blur-md ${barClasses}`}>
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href={`/books/${book.id}`}
-              aria-label="Back to book details"
+              aria-label="Bumalik sa detalye ng aklat"
               className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -456,7 +476,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
             <div className="min-w-0">
               <p className="font-serif-literary text-sm font-bold truncate">{book.title}</p>
               <p className="text-[11px] opacity-75 truncate">
-                {activeChapter.title} • {Math.round(progressPercent)}% complete
+                {activeChapter.title} • {Math.round(progressPercent)}% tapos na
                 {savingIndicator ? ` • ${savingIndicator}` : ""}
               </p>
             </div>
@@ -469,7 +489,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               className="inline-flex items-center gap-1.5 rounded-xl border border-current/20 px-3 py-1.5 text-xs font-semibold"
             >
               <List className="w-4 h-4" />
-              <span className="hidden sm:inline">Chapters</span>
+              <span className="hidden sm:inline">Mga Kabanata</span>
             </button>
 
             <button
@@ -478,7 +498,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               className="inline-flex items-center gap-1.5 rounded-xl border border-current/20 px-3 py-1.5 text-xs font-semibold"
             >
               <Bookmark className="w-4 h-4" />
-              <span className="hidden sm:inline">Bookmarks ({bookmarks.length})</span>
+              <span className="hidden sm:inline">Mga Bookmark ({bookmarks.length})</span>
             </button>
 
             {bookStatus !== "completed" && (
@@ -486,18 +506,18 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                 type="button"
                 onClick={async () => {
                   await persistProgress({ markCompleted: true });
-                  toast("Maligayang pagtatapos! Book marked as completed.", "success");
+                  toast("Maligayang pagtatapos! Minarkahan nang tapos ang aklat.", "success");
                 }}
                 className="inline-flex items-center gap-1 rounded-xl bg-[#142642] text-white dark:bg-[#C68B2C] dark:text-[#0B1322] px-3 py-1.5 text-xs font-bold"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Finish</span>
+                <span className="hidden sm:inline">Tapusin</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Reading Progress Bar */}
+        {/* Bar ng Progreso */}
         <div className="h-1 w-full bg-black/10 dark:bg-white/10">
           <div
             className="h-full bg-[#C68B2C] transition-all duration-200"
@@ -506,49 +526,49 @@ export function ReaderClient({ bookId }: { bookId: number }) {
         </div>
       </header>
 
-      {/* Typography & Theme Controls Strip */}
+      {/* Kontrol sa Tipograpiya at Tema */}
       <div className={`border-b py-2.5 px-4 ${barClasses}`}>
         <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <Type className="w-3.5 h-3.5 opacity-70" />
-            <span>Size:</span>
+            <span>Laki:</span>
             {(["sm", "base", "lg", "xl"] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
                 onClick={() => setFontSize(sz)}
-                className={`rounded-lg px-2 py-1 font-semibold uppercase ${
+                className={`rounded-lg px-2 py-1 font-semibold ${
                   fontSize === sz ? "bg-[#C68B2C] text-white" : "opacity-70 hover:opacity-100"
                 }`}
               >
-                {sz}
+                {fontLabels[sz]}
               </button>
             ))}
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span>Spacing:</span>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span>Espasyo:</span>
             {(["compact", "normal", "relaxed", "wide"] as const).map((sp) => (
               <button
                 key={sp}
                 type="button"
                 onClick={() => setLineSpacing(sp)}
-                className={`rounded-lg px-2 py-1 font-semibold capitalize ${
+                className={`rounded-lg px-2 py-1 font-semibold ${
                   lineSpacing === sp ? "bg-[#C68B2C] text-white" : "opacity-70 hover:opacity-100"
                 }`}
               >
-                {sp}
+                {spacingLabels[sp]}
               </button>
             ))}
           </div>
 
           <div className="flex items-center gap-1.5">
-            <span>Theme:</span>
+            <span>Tema:</span>
             {(
               [
-                { id: "cream", label: "Light" },
-                { id: "sepia", label: "Sepia" },
-                { id: "dark", label: "Dark" },
+                { id: "cream", label: "Maliwanag" },
+                { id: "sepia", label: "Sepya" },
+                { id: "dark", label: "Madilim" },
               ] as const
             ).map((th) => (
               <button
@@ -556,7 +576,9 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                 type="button"
                 onClick={() => setReaderTheme(th.id)}
                 className={`rounded-lg px-2.5 py-1 font-semibold ${
-                  readerTheme === th.id ? "bg-[#142642] text-white dark:bg-[#C68B2C] dark:text-[#0B1322]" : "opacity-70 hover:opacity-100"
+                  readerTheme === th.id
+                    ? "bg-[#142642] text-white dark:bg-[#C68B2C] dark:text-[#0B1322]"
+                    : "opacity-70 hover:opacity-100"
                 }`}
               >
                 {th.label}
@@ -566,14 +588,14 @@ export function ReaderClient({ bookId }: { bookId: number }) {
         </div>
       </div>
 
-      {/* Table of Contents Drawer */}
+      {/* Drawer ng Talaan ng Nilalaman */}
       {tocOpen && (
         <div className="fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-black/50" onClick={() => setTocOpen(false)} />
           <div className={`relative w-80 max-w-[85vw] h-full overflow-y-auto p-5 shadow-2xl z-10 ${barClasses}`}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-serif-literary text-lg font-bold">Table of Contents</h2>
-              <button type="button" onClick={() => setTocOpen(false)}>
+              <h2 className="font-serif-literary text-lg font-bold">Talaan ng Nilalaman</h2>
+              <button type="button" onClick={() => setTocOpen(false)} aria-label="Isara">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -592,7 +614,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                       : "hover:bg-black/5 dark:hover:bg-white/10"
                   }`}
                 >
-                  <p className="font-bold">Chapter {ch.chapter_number}</p>
+                  <p className="font-bold">Kabanata {ch.chapter_number}</p>
                   <p className="truncate opacity-90">{ch.title}</p>
                 </button>
               ))}
@@ -601,14 +623,14 @@ export function ReaderClient({ bookId }: { bookId: number }) {
         </div>
       )}
 
-      {/* Bookmarks Drawer */}
+      {/* Drawer ng Mga Bookmark */}
       {bookmarksOpen && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="fixed inset-0 bg-black/50" onClick={() => setBookmarksOpen(false)} />
           <div className={`relative w-80 max-w-[85vw] h-full overflow-y-auto p-5 shadow-2xl z-10 space-y-5 ${barClasses}`}>
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-literary text-lg font-bold">Bookmarks</h2>
-              <button type="button" onClick={() => setBookmarksOpen(false)}>
+              <h2 className="font-serif-literary text-lg font-bold">Mga Bookmark</h2>
+              <button type="button" onClick={() => setBookmarksOpen(false)} aria-label="Isara">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -618,7 +640,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                 type="text"
                 value={bookmarkNote}
                 onChange={(e) => setBookmarkNote(e.target.value)}
-                placeholder="Optional bookmark note..."
+                placeholder="Opsyonal na tala sa bookmark..."
                 className="w-full rounded-xl border border-current/25 bg-transparent px-3 py-2 text-xs focus:outline-none"
               />
               <button
@@ -626,12 +648,12 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                 onClick={handleAddBookmark}
                 className="w-full rounded-xl bg-[#C68B2C] py-2 text-xs font-bold text-white"
               >
-                Bookmark Current Position
+                I-bookmark ang Kasalukuyang Posisyon
               </button>
             </div>
 
             {bookmarks.length === 0 ? (
-              <p className="text-xs opacity-75">No bookmarks saved for this book yet.</p>
+              <p className="text-xs opacity-75">Wala pang naka-save na bookmark sa aklat na ito.</p>
             ) : (
               <div className="space-y-2.5">
                 {bookmarks.map((bm) => (
@@ -646,20 +668,22 @@ export function ReaderClient({ bookId }: { bookId: number }) {
                         }}
                         className="text-left text-xs font-bold hover:underline"
                       >
-                        Chapter {bm.chapter_number} ({Math.round(bm.position_ratio * 100)}%)
+                        Kabanata {bm.chapter_number} ({Math.round(bm.position_ratio * 100)}%)
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteBookmark(bm.id)}
-                        aria-label="Delete bookmark"
+                        aria-label="Tanggalin ang bookmark"
                         className="opacity-60 hover:text-red-500"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    {bm.note && bm.note !== `Chapter ${bm.chapter_number} (${Math.round(bm.position_ratio * 100)}%)` && (
-                      <p className="text-xs opacity-85">{bm.note}</p>
-                    )}
+                    {bm.note &&
+                      bm.note !== `Kabanata ${bm.chapter_number} (${Math.round(bm.position_ratio * 100)}%)` &&
+                      bm.note !== `Chapter ${bm.chapter_number} (${Math.round(bm.position_ratio * 100)}%)` && (
+                        <p className="text-xs opacity-85">{bm.note}</p>
+                      )}
                   </div>
                 ))}
               </div>
@@ -668,11 +692,12 @@ export function ReaderClient({ bookId }: { bookId: number }) {
         </div>
       )}
 
-      {/* Main Literary Reading Canvas */}
+      {/* Pangunahing Pahina ng Pagbabasa */}
       <article ref={contentRef} className="max-w-3xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
         <div className="mb-8 pb-6 border-b border-current/15 space-y-2">
           <p className="text-xs font-bold uppercase tracking-widest text-[#C68B2C]">
-            Chapter {activeChapter.chapter_number} of {chapters.length} • ~{activeChapter.estimated_minutes} min read
+            Kabanata {activeChapter.chapter_number} ng {chapters.length} • ~
+            {activeChapter.estimated_minutes} min na pagbabasa
           </p>
           <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold leading-snug">
             {activeChapter.title}
@@ -687,7 +712,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
           ))}
         </div>
 
-        {/* Chapter Footer Navigation */}
+        {/* Nabigasyon ng Kabanata sa Ibaba */}
         <div className="mt-14 pt-8 border-t border-current/15 flex flex-wrap items-center justify-between gap-4">
           {prevChapter ? (
             <button
@@ -696,7 +721,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               className="inline-flex items-center gap-2 rounded-xl border border-current/25 px-5 py-3 text-sm font-semibold hover:border-[#C68B2C]"
             >
               <ChevronLeft className="w-4 h-4" />
-              Previous Chapter
+              Nakaraang Kabanata
             </button>
           ) : (
             <div />
@@ -708,7 +733,7 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               onClick={() => switchChapter(nextChapter.chapter_number)}
               className="inline-flex items-center gap-2 rounded-xl bg-[#142642] text-white dark:bg-[#C68B2C] dark:text-[#0B1322] px-6 py-3 text-sm font-bold shadow-sm"
             >
-              Next Chapter
+              Susunod na Kabanata
               <ChevronRight className="w-4 h-4" />
             </button>
           ) : (
@@ -716,12 +741,12 @@ export function ReaderClient({ bookId }: { bookId: number }) {
               type="button"
               onClick={async () => {
                 await persistProgress({ markCompleted: true, ratio: 1 });
-                toast("Congratulations! You have completed this book.", "success");
+                toast("Binabati ka namin! Natapos mo nang basahin ang aklat na ito.", "success");
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 text-sm font-bold shadow-sm"
             >
               <CheckCircle2 className="w-4 h-4" />
-              Complete Book
+              Tapusin ang Aklat
             </button>
           )}
         </div>

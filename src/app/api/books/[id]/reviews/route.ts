@@ -40,7 +40,7 @@ export async function POST(
 
   if (user.status === "restricted") {
     return Response.json(
-      { error: `Your account is restricted from posting reviews: ${user.restriction_reason || "Contact Admin"}` },
+      { error: `Limitado ang iyong account sa pag-post ng pagsusuri: ${user.restriction_reason || "Makipag-ugnayan sa Tagapangasiwa"}` },
       { status: 403 }
     );
   }
@@ -49,7 +49,7 @@ export async function POST(
     const { id } = await context.params;
     const bookId = Number.parseInt(id, 10);
     if (Number.isNaN(bookId)) {
-      return Response.json({ error: "Invalid book ID." }, { status: 400 });
+      return Response.json({ error: "Hindi wastong ID ng aklat." }, { status: 400 });
     }
 
     const body = (await request.json()) as Record<string, unknown>;
@@ -57,10 +57,10 @@ export async function POST(
     const comment = sanitizeText(body.comment, 2000);
 
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return Response.json({ error: "Rating must be a whole number from 1 to 5 stars." }, { status: 400 });
+      return Response.json({ error: "Ang marka ay dapat buong numero mula 1 hanggang 5 bituin." }, { status: 400 });
     }
     if (!comment || comment.length < 3) {
-      return Response.json({ error: "Please write a comment (at least 3 characters)." }, { status: 400 });
+      return Response.json({ error: "Pakisulat ang komento (hindi bababa sa 3 karakter)." }, { status: 400 });
     }
 
     const book = await dbGet<{ id: number; title: string; publication_status: string }>(
@@ -68,7 +68,7 @@ export async function POST(
       [bookId]
     );
     if (!book || book.publication_status !== "published") {
-      return Response.json({ error: "Book not found." }, { status: 404 });
+      return Response.json({ error: "Hindi natagpuan ang aklat." }, { status: 404 });
     }
 
     const existing = await dbGet(
@@ -77,7 +77,7 @@ export async function POST(
     );
     if (existing) {
       return Response.json(
-        { error: "You have already submitted a review for this book. Please edit your existing review instead." },
+        { error: "Nakapagsumite ka na ng pagsusuri para sa aklat na ito. I-edit na lamang ang dati mong pagsusuri." },
         { status: 409 }
       );
     }
@@ -91,8 +91,8 @@ export async function POST(
 
     await notifyAllAdmins({
       type: "new_review",
-      title: "New Book Review Posted",
-      message: `@${user.username} rated "${book.title}" ${rating}/5 stars.`,
+      title: "Bagong Pagsusuri sa Aklat",
+      message: `Nagbigay si @${user.username} ng ${rating}/5 bituin sa "${book.title}".`,
       linkUrl: "/admin/reviews",
     });
 

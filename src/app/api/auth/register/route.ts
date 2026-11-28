@@ -21,44 +21,44 @@ export async function POST(request: NextRequest) {
     const termsAccepted = Boolean(body.termsAccepted);
 
     if (!fullName || fullName.length < 2) {
-      return Response.json({ error: "Please enter your full name (at least 2 characters)." }, { status: 400 });
+      return Response.json({ error: "Pakilagay ang iyong buong pangalan (hindi bababa sa 2 karakter)." }, { status: 400 });
     }
     if (!isValidStudentId(studentId)) {
       return Response.json(
-        { error: "Student ID must be 4–30 alphanumeric characters or hyphens (e.g., 2026-00123)." },
+        { error: "Ang ID ng Mag-aaral ay dapat may 4–30 letra, numero, o gitling (hal., 2026-00123)." },
         { status: 400 }
       );
     }
     if (!isValidEmail(email)) {
-      return Response.json({ error: "Please enter a valid email address." }, { status: 400 });
+      return Response.json({ error: "Pakilagay ang wastong email address." }, { status: 400 });
     }
     if (!isValidUsername(username)) {
       return Response.json(
-        { error: "Username must be 3–30 characters using letters, numbers, underscores, dots, or hyphens." },
+        { error: "Ang username ay dapat may 3–30 karakter gamit ang mga letra, numero, underscore, tuldok, o gitling." },
         { status: 400 }
       );
     }
     if (password.length < 8) {
-      return Response.json({ error: "Password must be at least 8 characters long." }, { status: 400 });
+      return Response.json({ error: "Ang password ay dapat may hindi bababa sa 8 karakter." }, { status: 400 });
     }
     if (password !== confirmPassword) {
-      return Response.json({ error: "Passwords do not match." }, { status: 400 });
+      return Response.json({ error: "Hindi magkatugma ang mga password." }, { status: 400 });
     }
     if (!termsAccepted) {
-      return Response.json({ error: "You must agree to the Terms and Conditions." }, { status: 400 });
+      return Response.json({ error: "Kailangang sumang-ayon sa Mga Tuntunin at Kundisyon." }, { status: 400 });
     }
 
     const dupEmail = await dbGet("SELECT id FROM users WHERE LOWER(email) = ?", [email]);
     if (dupEmail) {
-      return Response.json({ error: "This email address is already registered." }, { status: 409 });
+      return Response.json({ error: "Nakarehistro na ang email address na ito." }, { status: 409 });
     }
     const dupUsername = await dbGet("SELECT id FROM users WHERE LOWER(username) = ?", [username]);
     if (dupUsername) {
-      return Response.json({ error: "This username is already taken." }, { status: 409 });
+      return Response.json({ error: "Ginagamit na ang username na ito." }, { status: 409 });
     }
     const dupStudentId = await dbGet("SELECT id FROM users WHERE UPPER(student_id) = ?", [studentId]);
     if (dupStudentId) {
-      return Response.json({ error: "This Student ID is already registered." }, { status: 409 });
+      return Response.json({ error: "Nakarehistro na ang ID ng Mag-aaral na ito." }, { status: 409 });
     }
 
     const passwordHash = hashPassword(password);
@@ -82,8 +82,8 @@ export async function POST(request: NextRequest) {
 
     await notifyAllAdmins({
       type: "student_registered",
-      title: "New Student Registration",
-      message: `${fullName} (@${username}, ID: ${studentId}) registered for a student account.`,
+      title: "Bagong Pagpaparehistro ng Mag-aaral",
+      message: `Si ${fullName} (@${username}, ID: ${studentId}) ay nagparehistro ng account ng mag-aaral.`,
       linkUrl: `/admin/students/${newUserId}`,
     });
 

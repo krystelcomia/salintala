@@ -12,13 +12,13 @@ export async function POST(request: NextRequest) {
     const confirmPassword = typeof body.confirmPassword === "string" ? body.confirmPassword : "";
 
     if (!token) {
-      return Response.json({ error: "Missing or invalid password reset token." }, { status: 400 });
+      return Response.json({ error: "Kulang o hindi wasto ang token sa pag-reset ng password." }, { status: 400 });
     }
     if (newPassword.length < 8) {
-      return Response.json({ error: "New password must be at least 8 characters long." }, { status: 400 });
+      return Response.json({ error: "Ang bagong password ay dapat may hindi bababa sa 8 karakter." }, { status: 400 });
     }
     if (newPassword !== confirmPassword) {
-      return Response.json({ error: "Passwords do not match." }, { status: 400 });
+      return Response.json({ error: "Hindi magkatugma ang mga password." }, { status: 400 });
     }
 
     const record = await dbGet<{
@@ -35,10 +35,10 @@ export async function POST(request: NextRequest) {
     );
 
     if (!record || record.used_at) {
-      return Response.json({ error: "Reset token is invalid or has already been used." }, { status: 400 });
+      return Response.json({ error: "Hindi wasto o nagamit na ang token sa pag-reset." }, { status: 400 });
     }
     if (new Date(record.expires_at).getTime() <= Date.now()) {
-      return Response.json({ error: "Reset token has expired. Please request a new reset." }, { status: 400 });
+      return Response.json({ error: "Nag-expire na ang token. Mangyaring humiling muli ng pag-reset." }, { status: 400 });
     }
 
     const newHash = hashPassword(newPassword);
@@ -57,14 +57,14 @@ export async function POST(request: NextRequest) {
     await notifyUser({
       userId: record.user_id,
       type: "security",
-      title: "Password Updated",
-      message: "Your SalinTala password was successfully changed and prior sessions were signed out.",
+      title: "Na-update ang Password",
+      message: "Matagumpay na napalitan ang iyong password sa SalinTala at nai-sign out ang mga naunang sesyon.",
       linkUrl: "/login",
     });
 
     return Response.json({
       ok: true,
-      message: "Your password has been reset. You may now sign in with your new password.",
+      message: "Na-reset na ang iyong password. Maaari ka nang mag-sign in gamit ang bagong password.",
     });
   } catch (error) {
     return Response.json(

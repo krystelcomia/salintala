@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   const linkUrl = sanitizeSingleLine(body.linkUrl || "/student", 200);
 
   if (!title || !message) {
-    return Response.json({ error: "Announcement title and message are required." }, { status: 400 });
+    return Response.json({ error: "Kinakailangan ang pamagat at mensahe ng anunsyo." }, { status: 400 });
   }
 
   await notifyAllActiveStudents({

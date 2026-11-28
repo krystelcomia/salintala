@@ -37,12 +37,16 @@ export default function AdminReviewsModerationPage() {
   useEffect(() => {
     const t = setTimeout(load, 180);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, visibility]);
 
   const toggleHide = async (rev: ReviewModRow) => {
     const hideNext = !rev.is_hidden;
     const reason = hideNext
-      ? window.prompt("Reason for hiding this review:", "Violates community guidelines") || "Moderated by Admin"
+      ? window.prompt(
+          "Dahilan sa pagtatago ng pagsusuring ito:",
+          "Lumalabag sa mga alituntunin ng komunidad"
+        ) || "Minoderate ng Tagapangasiwa"
       : "";
     const res = await fetch(`/api/admin/reviews/${rev.id}`, {
       method: "PATCH",
@@ -50,16 +54,16 @@ export default function AdminReviewsModerationPage() {
       body: JSON.stringify({ isHidden: hideNext, reason }),
     });
     if (res.ok) {
-      toast(hideNext ? "Review hidden from public view." : "Review restored.", "success");
+      toast(hideNext ? "Itinago ang pagsusuri mula sa publiko." : "Ibinalik ang pagsusuri.", "success");
       load();
     }
   };
 
   const deleteReview = async (revId: number) => {
-    if (!window.confirm("Permanently delete this review?")) return;
+    if (!window.confirm("Permanenteng tanggalin ang pagsusuring ito?")) return;
     const res = await fetch(`/api/admin/reviews/${revId}`, { method: "DELETE" });
     if (res.ok) {
-      toast("Review deleted.", "info");
+      toast("Tinanggal ang pagsusuri.", "info");
       load();
     }
   };
@@ -68,10 +72,11 @@ export default function AdminReviewsModerationPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Reviews and Comments Moderation
+          Pamamahala ng mga Pagsusuri at Komento
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Inspect student reviews and hide or remove inappropriate comments.
+          Suriin ang mga pagsusuri ng mag-aaral at itago o tanggalin ang mga hindi naaangkop na
+          komento.
         </p>
       </div>
 
@@ -82,7 +87,7 @@ export default function AdminReviewsModerationPage() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search by book, student, or comment..."
+            placeholder="Maghanap ayon sa aklat, mag-aaral, o komento..."
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] pl-10 pr-4 py-2.5 text-sm"
           />
         </div>
@@ -91,9 +96,9 @@ export default function AdminReviewsModerationPage() {
           onChange={(e) => setVisibility(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
         >
-          <option value="all">All Reviews</option>
-          <option value="visible">Visible Only</option>
-          <option value="hidden">Hidden Only</option>
+          <option value="all">Lahat ng Pagsusuri</option>
+          <option value="visible">Mga Nakikita Lamang</option>
+          <option value="hidden">Mga Nakatago Lamang</option>
         </select>
       </div>
 
@@ -101,7 +106,7 @@ export default function AdminReviewsModerationPage() {
         <div className="h-44 rounded-2xl bg-[#EFE7D8] animate-pulse" />
       ) : reviews.length === 0 ? (
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-10 text-center text-sm text-[#526074]">
-          No student reviews found.
+          Walang natagpuang pagsusuri ng mag-aaral.
         </div>
       ) : (
         <div className="space-y-3">
@@ -118,7 +123,7 @@ export default function AdminReviewsModerationPage() {
                 <div>
                   <span className="font-serif-literary font-bold text-base">{rev.book_title}</span>
                   <span className="text-xs text-[#526074] ml-2">
-                    by {rev.student_name} (@{rev.username})
+                    ni {rev.student_name} (@{rev.username})
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -127,7 +132,7 @@ export default function AdminReviewsModerationPage() {
                   </span>
                   {rev.is_hidden === 1 && (
                     <span className="rounded-full bg-red-100 text-red-900 px-2.5 py-0.5 text-[11px] font-bold">
-                      Hidden
+                      Nakatago
                     </span>
                   )}
                 </div>
@@ -135,12 +140,12 @@ export default function AdminReviewsModerationPage() {
               <p className="text-sm text-[#39485E] dark:text-[#D3DFEE]">{rev.comment}</p>
               {rev.hidden_reason && (
                 <p className="text-xs text-red-700 dark:text-red-300">
-                  Moderation note: {rev.hidden_reason}
+                  Tala ng moderasyon: {rev.hidden_reason}
                 </p>
               )}
               <div className="flex items-center justify-between pt-2">
                 <span className="text-xs text-[#526074]">
-                  Posted {new Date(rev.created_at + "Z").toLocaleString()}
+                  Nai-post noong {new Date(rev.created_at + "Z").toLocaleString()}
                 </span>
                 <div className="flex gap-2">
                   <button
@@ -149,14 +154,14 @@ export default function AdminReviewsModerationPage() {
                     className="inline-flex items-center gap-1 rounded-lg border border-[#E5DCCB] dark:border-[#2C4266] px-3 py-1.5 text-xs font-semibold"
                   >
                     {rev.is_hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                    {rev.is_hidden ? "Restore" : "Hide"}
+                    {rev.is_hidden ? "Ibalik" : "Itago"}
                   </button>
                   <button
                     type="button"
                     onClick={() => deleteReview(rev.id)}
                     className="inline-flex items-center gap-1 rounded-lg border border-red-200 text-red-700 px-3 py-1.5 text-xs font-semibold"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                    <Trash2 className="w-3.5 h-3.5" /> Tanggalin
                   </button>
                 </div>
               </div>

@@ -11,7 +11,7 @@ export interface ChartDatum {
 export function HorizontalBarChart({
   data,
   unit = "",
-  emptyMessage = "No recorded data yet.",
+  emptyMessage = "Wala pang naitalang datos.",
   accentColor = "#142642",
 }: {
   data: ChartDatum[];
@@ -71,7 +71,7 @@ export function HorizontalBarChart({
 export function TrendLineChart({
   data,
   unit = "",
-  emptyMessage = "No activity trend data recorded yet.",
+  emptyMessage = "Wala pang naitalang datos ng daloy ng aktibidad.",
 }: {
   data: ChartDatum[];
   unit?: string;
@@ -161,7 +161,7 @@ export function TrendLineChart({
             {unit}
           </span>
         ) : (
-          <span>Hover points for details</span>
+          <span>Itapat ang cursor para sa detalye</span>
         )}
         <span>{data.length > 1 ? data[data.length - 1]?.label : ""}</span>
       </div>
@@ -178,7 +178,7 @@ export function EngagementSummaryBar({
   if (total === 0) {
     return (
       <div className="py-6 text-center text-sm text-[#526074] dark:text-[#9FB0C7]">
-        No student library engagement recorded yet.
+        Wala pang naitalang pakikilahok ng mga mag-aaral.
       </div>
     );
   }

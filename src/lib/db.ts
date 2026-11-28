@@ -77,7 +77,7 @@ export const FILIPINO_GENRES = [
   },
   {
     slug: "educational-and-learning-materials",
-    name: "Educational and Learning Materials",
+    name: "Mga Materyales sa Pag-aaral at Edukasyon",
     description: "Mga sanggunian, gabay sa wika, at babasahing pang-edukasyon.",
     display_order: 12,
   },
@@ -695,6 +695,16 @@ async function seedCoreData(runner: DbRunner): Promise<void> {
         [g.slug, g.name, g.description, g.display_order]
       );
     }
+  } else {
+    await runner.run(
+      `UPDATE genres SET name = ?, description = ? WHERE slug = ? AND name = ?`,
+      [
+        "Mga Materyales sa Pag-aaral at Edukasyon",
+        "Mga sanggunian, gabay sa wika, at babasahing pang-edukasyon.",
+        "educational-and-learning-materials",
+        "Educational and Learning Materials",
+      ]
+    );
   }
 
   const adminEmail = process.env.SALINTALA_ADMIN_EMAIL || "admin@salintala.ph";

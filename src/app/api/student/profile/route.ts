@@ -29,13 +29,13 @@ export async function PATCH(request: NextRequest) {
       );
 
       if (!row || !verifyPassword(currentPassword, row.password_hash)) {
-        return Response.json({ error: "Current password is incorrect." }, { status: 400 });
+        return Response.json({ error: "Mali ang kasalukuyang password." }, { status: 400 });
       }
       if (newPassword.length < 8) {
-        return Response.json({ error: "New password must be at least 8 characters long." }, { status: 400 });
+        return Response.json({ error: "Ang bagong password ay dapat may hindi bababa sa 8 karakter." }, { status: 400 });
       }
       if (newPassword !== confirmPassword) {
-        return Response.json({ error: "New passwords do not match." }, { status: 400 });
+        return Response.json({ error: "Hindi magkatugma ang mga bagong password." }, { status: 400 });
       }
 
       await dbRun("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", [
@@ -43,7 +43,7 @@ export async function PATCH(request: NextRequest) {
         nowStr,
         user.id,
       ]);
-      return Response.json({ ok: true, message: "Password updated successfully." });
+      return Response.json({ ok: true, message: "Matagumpay na na-update ang password." });
     }
 
     const fullName = body.fullName !== undefined ? sanitizeSingleLine(body.fullName, 120) : user.full_name;
@@ -57,7 +57,7 @@ export async function PATCH(request: NextRequest) {
       : user.preferred_genres;
 
     if (!fullName || fullName.length < 2) {
-      return Response.json({ error: "Full name must be at least 2 characters." }, { status: 400 });
+      return Response.json({ error: "Ang buong pangalan ay dapat may hindi bababa sa 2 karakter." }, { status: 400 });
     }
 
     await dbRun(

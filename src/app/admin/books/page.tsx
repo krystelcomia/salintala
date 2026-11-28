@@ -44,6 +44,18 @@ interface AdminBookRow {
   license_info: string;
 }
 
+const READING_TYPE_LABEL: Record<string, string> = {
+  hosted: "Nakahost",
+  external: "Panlabas",
+  preview: "Pagsulyap",
+};
+
+const PUB_STATUS_LABEL: Record<string, string> = {
+  published: "Nailathala",
+  draft: "Burador",
+  archived: "Naka-arkibo",
+};
+
 export default function AdminBooksPage() {
   const { toast } = useToast();
   const [books, setBooks] = useState<AdminBookRow[]>([]);
@@ -71,11 +83,11 @@ export default function AdminBooksPage() {
     readingType: "hosted" as "hosted" | "external" | "preview",
     publicationStatus: "published" as "published" | "draft" | "archived",
     isFeatured: false,
-    sourceName: "SalinTala Direct / Verified Archive",
+    sourceName: "SalinTala Direct / Beripikadong Arkibo",
     sourceUrl: "",
     readingUrl: "",
-    copyrightStatus: "Public Domain",
-    licenseInfo: "Public Domain / Authorized Educational Use",
+    copyrightStatus: "Pampublikong Domain",
+    licenseInfo: "Pampublikong Domain / Awtorisadong Gamit Pang-edukasyon",
     rawContent: "",
   });
 
@@ -99,6 +111,7 @@ export default function AdminBooksPage() {
   useEffect(() => {
     const t = setTimeout(load, 180);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, statusFilter]);
 
   const openCreateModal = () => {
@@ -116,11 +129,11 @@ export default function AdminBooksPage() {
       readingType: "hosted",
       publicationStatus: "published",
       isFeatured: false,
-      sourceName: "SalinTala Authorized Archive",
+      sourceName: "Awtorisadong Arkibo ng SalinTala",
       sourceUrl: "",
       readingUrl: "",
-      copyrightStatus: "Public Domain",
-      licenseInfo: "Public Domain / Authorized Educational Use",
+      copyrightStatus: "Pampublikong Domain",
+      licenseInfo: "Pampublikong Domain / Awtorisadong Gamit Pang-edukasyon",
       rawContent: "",
     });
     setModalOpen(true);
@@ -158,15 +171,15 @@ export default function AdminBooksPage() {
     const res = await fetch("/api/admin/books/upload", { method: "POST", body: fd });
     const data = await res.json();
     if (!res.ok) {
-      toast(data.error || "Upload failed.", "error");
+      toast(data.error || "Hindi nagtagumpay ang pag-upload.", "error");
       return;
     }
     if (kind === "cover") {
       setForm((prev) => ({ ...prev, coverUrl: data.url }));
-      toast("Cover uploaded.", "success");
+      toast("Nai-upload na ang pabalat.", "success");
     } else {
       setForm((prev) => ({ ...prev, rawContent: data.textContent }));
-      toast("Authorized book text loaded into chapters editor.", "success");
+      toast("Naikarga na ang awtorisadong teksto sa editor ng kabanata.", "success");
     }
   };
 
@@ -183,7 +196,7 @@ export default function AdminBooksPage() {
         }),
       });
       const data = await res.json();
-      toast(data.message || "Checked URLs.", data.valid ? "success" : "error");
+      toast(data.message || "Nasuri na ang mga URL.", data.valid ? "success" : "error");
     } finally {
       setVerifying(false);
     }
@@ -210,10 +223,10 @@ export default function AdminBooksPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast(data.error || "Failed to save book.", "error");
+        toast(data.error || "Hindi nai-save ang aklat.", "error");
         return;
       }
-      toast(editingId ? "Book updated!" : "Book saved to SalinTala!", "success");
+      toast(editingId ? "Na-update na ang aklat!" : "Nai-save ang aklat sa SalinTala!", "success");
       setModalOpen(false);
       load();
     } finally {
@@ -228,16 +241,16 @@ export default function AdminBooksPage() {
       body: JSON.stringify(updates),
     });
     if (res.ok) {
-      toast("Book updated.", "success");
+      toast("Na-update ang aklat.", "success");
       load();
     }
   };
 
   const deleteBook = async (book: AdminBookRow) => {
-    if (!window.confirm(`Remove "${book.title}" permanently from SalinTala?`)) return;
+    if (!window.confirm(`Permanenteng tanggalin ang "${book.title}" mula sa SalinTala?`)) return;
     const res = await fetch(`/api/admin/books/${book.id}`, { method: "DELETE" });
     if (res.ok) {
-      toast("Book removed.", "info");
+      toast("Tinanggal ang aklat.", "info");
       load();
     }
   };
@@ -247,10 +260,11 @@ export default function AdminBooksPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Book Management
+            Pamamahala ng mga Aklat
           </h1>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-            Add, edit, upload covers or authorized text, preview, publish, and feature books.
+            Magdagdag, mag-edit, mag-upload ng pabalat o awtorisadong teksto, sumilip, maglathala,
+            at magtampok ng mga aklat.
           </p>
         </div>
         <div className="flex gap-2.5">
@@ -258,19 +272,19 @@ export default function AdminBooksPage() {
             href="/admin/discover"
             className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-white dark:bg-[#131E33] px-4 py-2.5 text-xs font-semibold"
           >
-            Discover Online
+            Maghanap Online
           </Link>
           <button
             type="button"
             onClick={openCreateModal}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-xs font-bold text-white"
           >
-            <Plus className="w-4 h-4" /> Add Manual Book
+            <Plus className="w-4 h-4" /> Magdagdag nang Mano-mano
           </button>
         </div>
       </div>
 
-      {/* Filters */}
+      {/* Mga Panala */}
       <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4 flex flex-wrap gap-3">
         <div className="flex-1 min-w-[240px] relative">
           <Search className="w-4 h-4 text-[#526074] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -278,7 +292,7 @@ export default function AdminBooksPage() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search books by title, author, or genre..."
+            placeholder="Maghanap ng aklat ayon sa pamagat, may-akda, o kategorya..."
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] pl-10 pr-4 py-2.5 text-sm"
           />
         </div>
@@ -287,32 +301,32 @@ export default function AdminBooksPage() {
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
         >
-          <option value="all">All Statuses</option>
-          <option value="published">Published</option>
-          <option value="draft">Draft</option>
-          <option value="archived">Archived</option>
+          <option value="all">Lahat ng Katayuan</option>
+          <option value="published">Nailathala</option>
+          <option value="draft">Burador</option>
+          <option value="archived">Naka-arkibo</option>
         </select>
       </div>
 
-      {/* Table */}
+      {/* Talaan */}
       <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-[#FAF6EE] dark:bg-[#0E182A] text-xs uppercase text-[#526074] dark:text-[#9FB0C7]">
               <tr>
-                <th className="px-4 py-3">Book</th>
-                <th className="px-4 py-3">Genre</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Readers / Rating</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">Aklat</th>
+                <th className="px-4 py-3">Kategorya</th>
+                <th className="px-4 py-3">Uri</th>
+                <th className="px-4 py-3">Katayuan</th>
+                <th className="px-4 py-3">Mambabasa / Marka</th>
+                <th className="px-4 py-3 text-right">Mga Aksyon</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFE7D8] dark:divide-[#243554]">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-[#526074]">
-                    Loading catalog...
+                    Ikinakarga ang katalogo...
                   </td>
                 </tr>
               ) : (
@@ -328,13 +342,15 @@ export default function AdminBooksPage() {
                             {b.title}
                           </p>
                           <p className="text-xs text-[#526074] dark:text-[#9FB0C7] line-clamp-1">
-                            {b.author} • {b.chapter_count} chapters
+                            {b.author} • {b.chapter_count} kabanata
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-3 text-xs">{b.genre_name}</td>
-                    <td className="px-4 py-3 text-xs capitalize">{b.reading_type}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {READING_TYPE_LABEL[b.reading_type] || b.reading_type}
+                    </td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
@@ -344,18 +360,19 @@ export default function AdminBooksPage() {
                               b.publication_status === "published" ? "draft" : "published",
                           })
                         }
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                           b.publication_status === "published"
                             ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
                             : "bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300"
                         }`}
                       >
-                        {b.publication_status}
+                        {PUB_STATUS_LABEL[b.publication_status] || b.publication_status}
                       </button>
                     </td>
                     <td className="px-4 py-3 text-xs">
                       <span className="inline-flex items-center gap-1">
-                        {b.readers_count} readers • <Star className="w-3 h-3 fill-[#C68B2C] text-[#C68B2C]" />
+                        {b.readers_count} mambabasa •{" "}
+                        <Star className="w-3 h-3 fill-[#C68B2C] text-[#C68B2C]" />
                         {Number(b.avg_rating || 0).toFixed(1)}
                       </span>
                     </td>
@@ -364,7 +381,7 @@ export default function AdminBooksPage() {
                         <button
                           type="button"
                           onClick={() => quickToggle(b, { isFeatured: !b.is_featured })}
-                          title="Feature on Student Dashboard"
+                          title="Itampok sa Dashboard ng Mag-aaral"
                           className={`p-1.5 rounded-lg border ${
                             b.is_featured
                               ? "border-[#C68B2C] bg-[#C68B2C]/20 text-[#B4781A]"
@@ -375,7 +392,7 @@ export default function AdminBooksPage() {
                         </button>
                         <Link
                           href={`/books/${b.id}`}
-                          title="View Details"
+                          title="Tingnan ang Detalye"
                           className="p-1.5 rounded-lg border border-[#E5DCCB] dark:border-[#2C4266]"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -383,7 +400,7 @@ export default function AdminBooksPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(b)}
-                          title="Edit Book"
+                          title="I-edit ang Aklat"
                           className="p-1.5 rounded-lg border border-[#E5DCCB] dark:border-[#2C4266]"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -391,7 +408,7 @@ export default function AdminBooksPage() {
                         <button
                           type="button"
                           onClick={() => deleteBook(b)}
-                          title="Delete Book"
+                          title="Tanggalin ang Aklat"
                           className="p-1.5 rounded-lg border border-red-200 text-red-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -406,15 +423,15 @@ export default function AdminBooksPage() {
         </div>
       </div>
 
-      {/* Add / Edit Modal */}
+      {/* Modal sa Pagdagdag / Pag-edit */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
           <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 sm:p-8 shadow-2xl my-auto max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-serif-literary text-xl font-bold">
-                {editingId ? "Edit Book Record" : "Add Book to SALINTALA"}
+                {editingId ? "I-edit ang Rekord ng Aklat" : "Magdagdag ng Aklat sa SALINTALA"}
               </h2>
-              <button type="button" onClick={() => setModalOpen(false)}>
+              <button type="button" onClick={() => setModalOpen(false)} aria-label="Isara">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -422,7 +439,7 @@ export default function AdminBooksPage() {
             <form onSubmit={handleSaveBook} className="space-y-4 text-sm">
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Title *</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">Pamagat *</label>
                   <input
                     required
                     value={form.title}
@@ -431,7 +448,7 @@ export default function AdminBooksPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Author *</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">May-akda *</label>
                   <input
                     required
                     value={form.author}
@@ -443,7 +460,7 @@ export default function AdminBooksPage() {
 
               <div className="grid sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Genre *</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">Kategorya *</label>
                   <select
                     value={form.genreSlug}
                     onChange={(e) => setForm({ ...form, genreSlug: e.target.value })}
@@ -457,7 +474,7 @@ export default function AdminBooksPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Reading Type</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">Uri ng Pagbabasa</label>
                   <select
                     value={form.readingType}
                     onChange={(e) =>
@@ -465,13 +482,15 @@ export default function AdminBooksPage() {
                     }
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2"
                   >
-                    <option value="hosted">Hosted Content (Full Text)</option>
-                    <option value="external">External Link</option>
-                    <option value="preview">External Preview</option>
+                    <option value="hosted">Nakahost na Nilalaman (Buong Teksto)</option>
+                    <option value="external">Panlabas na Link</option>
+                    <option value="preview">Panlabas na Pagsulyap</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Publication Status</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">
+                    Katayuan sa Paglathala
+                  </label>
                   <select
                     value={form.publicationStatus}
                     onChange={(e) =>
@@ -482,26 +501,26 @@ export default function AdminBooksPage() {
                     }
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2"
                   >
-                    <option value="published">Published</option>
-                    <option value="draft">Draft</option>
-                    <option value="archived">Archived</option>
+                    <option value="published">Nailathala</option>
+                    <option value="draft">Burador</option>
+                    <option value="archived">Naka-arkibo</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Year</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">Taon</label>
                   <input
                     type="number"
                     value={form.publicationYear}
                     onChange={(e) => setForm({ ...form, publicationYear: e.target.value })}
-                    placeholder="e.g., 1909"
+                    placeholder="hal., 1909"
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Language</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">Wika</label>
                   <input
                     value={form.language}
                     onChange={(e) => setForm({ ...form, language: e.target.value })}
@@ -511,7 +530,7 @@ export default function AdminBooksPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase mb-1">Short Description *</label>
+                <label className="block text-xs font-semibold uppercase mb-1">Maikling Paglalarawan *</label>
                 <textarea
                   required
                   rows={2}
@@ -522,7 +541,7 @@ export default function AdminBooksPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase mb-1">Full Synopsis</label>
+                <label className="block text-xs font-semibold uppercase mb-1">Buong Buod</label>
                 <textarea
                   rows={2}
                   value={form.synopsis}
@@ -531,10 +550,12 @@ export default function AdminBooksPage() {
                 />
               </div>
 
-              {/* Cover URL + Upload */}
+              {/* URL ng Pabalat + Pag-upload */}
               <div className="grid sm:grid-cols-12 gap-3 items-end">
                 <div className="sm:col-span-8">
-                  <label className="block text-xs font-semibold uppercase mb-1">Verified Cover URL</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">
+                    Beripikadong URL ng Pabalat
+                  </label>
                   <input
                     value={form.coverUrl}
                     onChange={(e) => setForm({ ...form, coverUrl: e.target.value })}
@@ -543,7 +564,7 @@ export default function AdminBooksPage() {
                   />
                 </div>
                 <label className="sm:col-span-4 cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-3 py-2 text-xs font-semibold hover:border-[#C68B2C]">
-                  <Upload className="w-3.5 h-3.5" /> Upload Cover
+                  <Upload className="w-3.5 h-3.5" /> Mag-upload ng Pabalat
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
@@ -556,10 +577,12 @@ export default function AdminBooksPage() {
                 </label>
               </div>
 
-              {/* Source & License */}
+              {/* Pinagmulan at Lisensya */}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Reading / Source URL</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">
+                    URL sa Pagbabasa / Pinagmulan
+                  </label>
                   <input
                     value={form.readingUrl}
                     onChange={(e) => setForm({ ...form, readingUrl: e.target.value, sourceUrl: e.target.value })}
@@ -568,7 +591,9 @@ export default function AdminBooksPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase mb-1">Copyright / License</label>
+                  <label className="block text-xs font-semibold uppercase mb-1">
+                    Karapatang-ari / Lisensya
+                  </label>
                   <input
                     value={form.copyrightStatus}
                     onChange={(e) => setForm({ ...form, copyrightStatus: e.target.value })}
@@ -581,10 +606,11 @@ export default function AdminBooksPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <label className="block text-xs font-semibold uppercase">
-                      Authorized Full Text {editingId ? "(leave blank to keep existing chapters)" : "*"}
+                      Awtorisadong Buong Teksto{" "}
+                      {editingId ? "(iwanang blangko upang mapanatili ang mga kabanata)" : "*"}
                     </label>
                     <label className="cursor-pointer inline-flex items-center gap-1 text-xs font-semibold text-[#B4781A]">
-                      <Upload className="w-3.5 h-3.5" /> Import .txt/.md file
+                      <Upload className="w-3.5 h-3.5" /> Mag-import ng .txt/.md file
                       <input
                         type="file"
                         accept=".txt,.md"
@@ -600,7 +626,7 @@ export default function AdminBooksPage() {
                     rows={5}
                     value={form.rawContent}
                     onChange={(e) => setForm({ ...form, rawContent: e.target.value })}
-                    placeholder="Paste authorized public-domain or open-licensed text here. Headings like KABANATA I or CHAPTER 1 automatically split into chapters."
+                    placeholder="Idikit ang awtorisadong pampublikong teksto rito. Ang mga pamagat tulad ng KABANATA I o CHAPTER 1 ay awtomatikong hahatiin sa mga kabanata."
                     className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2 text-xs font-mono"
                   />
                 </div>
@@ -612,7 +638,7 @@ export default function AdminBooksPage() {
                   checked={form.isFeatured}
                   onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
                 />
-                Feature this book on the Student Dashboard
+                Itampok ang aklat na ito sa Dashboard ng Mag-aaral
               </label>
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EFE7D8] dark:border-[#243554]">
@@ -624,14 +650,14 @@ export default function AdminBooksPage() {
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-3.5 py-2 text-xs font-semibold"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-[#C68B2C]" />
-                    {verifying ? "Checking..." : "Verify URLs"}
+                    {verifying ? "Sinusuri..." : "Beripikahin ang mga URL"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewOpen((v) => !v)}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] px-3.5 py-2 text-xs font-semibold"
                   >
-                    <Eye className="w-3.5 h-3.5" /> {previewOpen ? "Hide Preview" : "Preview"}
+                    <Eye className="w-3.5 h-3.5" /> {previewOpen ? "Itago ang Pagsulyap" : "Silipin"}
                   </button>
                 </div>
 
@@ -641,7 +667,7 @@ export default function AdminBooksPage() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-5 py-2.5 text-xs font-bold text-white"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  {saving ? "Saving..." : editingId ? "Update Book" : "Save Book"}
+                  {saving ? "Sine-save..." : editingId ? "I-update ang Aklat" : "I-save ang Aklat"}
                 </button>
               </div>
             </form>
@@ -649,13 +675,17 @@ export default function AdminBooksPage() {
             {previewOpen && (
               <div className="mt-6 rounded-2xl bg-[#FAF6EE] dark:bg-[#0E182A] border border-[#C68B2C]/50 p-4 flex gap-4">
                 <div className="w-20 aspect-[2/3] rounded-lg overflow-hidden shrink-0">
-                  <BookCoverImage src={form.coverUrl} title={form.title || "Untitled"} className="w-full h-full" />
+                  <BookCoverImage src={form.coverUrl} title={form.title || "Walang Pamagat"} className="w-full h-full" />
                 </div>
                 <div className="space-y-1 text-xs">
-                  <p className="font-bold text-[#B4781A]">Student Card Preview ({form.publicationStatus})</p>
-                  <h3 className="font-serif-literary text-base font-bold">{form.title || "Book Title"}</h3>
-                  <p>{form.author || "Author Name"}</p>
-                  <p className="opacity-80">{form.description || "Description preview..."}</p>
+                  <p className="font-bold text-[#B4781A]">
+                    Pagsulyap sa Kard ng Mag-aaral ({PUB_STATUS_LABEL[form.publicationStatus] || form.publicationStatus})
+                  </p>
+                  <h3 className="font-serif-literary text-base font-bold">
+                    {form.title || "Pamagat ng Aklat"}
+                  </h3>
+                  <p>{form.author || "Pangalan ng May-akda"}</p>
+                  <p className="opacity-80">{form.description || "Pagsulyap sa paglalarawan..."}</p>
                 </div>
               </div>
             )}

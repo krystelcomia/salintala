@@ -20,6 +20,12 @@ interface ActivityRow {
   updated_at: string;
 }
 
+const PROGRESS_STATUS_LABEL: Record<string, string> = {
+  want_to_read: "Nais Basahin",
+  reading: "Kasalukuyang Binabasa",
+  completed: "Tapos Na",
+};
+
 export default function AdminStudentActivityPage() {
   const [activities, setActivities] = useState<ActivityRow[]>([]);
   const [genres, setGenres] = useState<Array<{ slug: string; name: string }>>([]);
@@ -64,17 +70,18 @@ export default function AdminStudentActivityPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Student Reading Activity
+            Aktibidad ng Mag-aaral sa Pagbabasa
           </h1>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-            Monitor reading statuses, progress percentages, and completions across the platform.
+            Subaybayan ang mga katayuan ng pagbabasa, porsyento ng progreso, at pagtatapos sa buong
+            plataporma.
           </p>
         </div>
         <a
           href="/api/admin/reports?type=activity&format=csv"
           className="inline-flex items-center gap-2 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-xs font-bold text-white"
         >
-          <Download className="w-4 h-4" /> Export Activity CSV
+          <Download className="w-4 h-4" /> I-export ang Aktibidad (CSV)
         </a>
       </div>
 
@@ -83,7 +90,7 @@ export default function AdminStudentActivityPage() {
           type="search"
           value={student}
           onChange={(e) => setStudent(e.target.value)}
-          placeholder="Filter by student..."
+          placeholder="Salain ayon sa mag-aaral..."
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3 py-2 text-xs"
         />
         <select
@@ -91,7 +98,7 @@ export default function AdminStudentActivityPage() {
           onChange={(e) => setGenre(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3 py-2 text-xs"
         >
-          <option value="all">All Genres</option>
+          <option value="all">Lahat ng Kategorya</option>
           {genres.map((g) => (
             <option key={g.slug} value={g.slug}>
               {g.name}
@@ -103,7 +110,7 @@ export default function AdminStudentActivityPage() {
           onChange={(e) => setBookId(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3 py-2 text-xs"
         >
-          <option value="all">All Books</option>
+          <option value="all">Lahat ng Aklat</option>
           {books.map((b) => (
             <option key={b.id} value={b.id}>
               {b.title}
@@ -112,14 +119,14 @@ export default function AdminStudentActivityPage() {
         </select>
         <input
           type="date"
-          aria-label="Date from"
+          aria-label="Petsa mula"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3 py-2 text-xs"
         />
         <input
           type="date"
-          aria-label="Date to"
+          aria-label="Petsa hanggang"
           value={to}
           onChange={(e) => setTo(e.target.value)}
           className="rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3 py-2 text-xs"
@@ -131,25 +138,25 @@ export default function AdminStudentActivityPage() {
           <table className="w-full text-left text-sm">
             <thead className="bg-[#FAF6EE] dark:bg-[#0E182A] text-xs uppercase text-[#526074] dark:text-[#9FB0C7]">
               <tr>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Book Title</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Progress</th>
-                <th className="px-4 py-3">Last Activity</th>
-                <th className="px-4 py-3">Completion Date</th>
+                <th className="px-4 py-3">Mag-aaral</th>
+                <th className="px-4 py-3">Pamagat ng Aklat</th>
+                <th className="px-4 py-3">Katayuan</th>
+                <th className="px-4 py-3">Progreso</th>
+                <th className="px-4 py-3">Huling Aktibidad</th>
+                <th className="px-4 py-3">Petsa ng Pagtatapos</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFE7D8] dark:divide-[#243554]">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-[#526074]">
-                    Loading reading activity...
+                    Ikinakarga ang aktibidad sa pagbabasa...
                   </td>
                 </tr>
               ) : activities.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-[#526074]">
-                    No reading activity matches the selected filters.
+                    Walang aktibidad sa pagbabasa na tumutugma sa mga napiling panala.
                   </td>
                 </tr>
               ) : (
@@ -168,7 +175,9 @@ export default function AdminStudentActivityPage() {
                       <p className="font-semibold">{a.book_title}</p>
                       <p className="text-xs text-[#526074]">{a.genre_name}</p>
                     </td>
-                    <td className="px-4 py-3 text-xs capitalize">{a.status.replace("_", " ")}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {PROGRESS_STATUS_LABEL[a.status] || a.status}
+                    </td>
                     <td className="px-4 py-3 font-bold">{Math.round(a.progress_percent)}%</td>
                     <td className="px-4 py-3 text-xs text-[#526074]">
                       {new Date((a.last_read_at || a.updated_at) + "Z").toLocaleString()}

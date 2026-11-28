@@ -64,8 +64,8 @@ export async function POST(
       const nextPercent = nextStatus === "completed" ? 100 : 0;
       const label =
         nextStatus === "completed"
-          ? "Completed on external platform"
-          : "Opened authorized external source";
+          ? "Natapos sa panlabas na plataporma"
+          : "Binuksan ang awtorisadong panlabas na pinagmulan";
       const nextExtOpenedAt = externalOpened ? nowStr : existing?.external_opened_at ?? null;
       const nextStartedAt = existing?.started_at ?? nowStr;
       const nextCompletedAt =

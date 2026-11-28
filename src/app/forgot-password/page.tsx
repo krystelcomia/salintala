@@ -25,12 +25,12 @@ export default function ForgotPasswordPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Could not verify recovery details.");
+        setError(data.error || "Hindi maberipika ang mga detalye sa pagbawi ng account.");
         return;
       }
       router.push(data.resetUrl);
     } catch {
-      setError("Network error while verifying account.");
+      setError("Nagkaroon ng problema sa koneksiyon habang bineripika ang account.");
     } finally {
       setLoading(false);
     }
@@ -41,10 +41,11 @@ export default function ForgotPasswordPage() {
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-8 shadow-lg">
         <AppLogo href="/" />
         <h1 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE] mt-6">
-          Password Recovery
+          Pagbawi ng Password
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Verify your registered email and Student ID (or Username) to generate a single-use password reset token.
+          Beripikahin ang iyong nakarehistrong email at ID ng Mag-aaral (o Username) upang makabuo
+          ng isahang-gamit na token sa pag-reset ng password.
         </p>
 
         {error && (
@@ -55,8 +56,11 @@ export default function ForgotPasswordPage() {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label htmlFor="fp-email" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-              Registered Email
+            <label
+              htmlFor="fp-email"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+            >
+              Nakarehistrong Email
             </label>
             <input
               id="fp-email"
@@ -64,14 +68,17 @@ export default function ForgotPasswordPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="student@school.edu.ph"
+              placeholder="mag-aaral@paaralan.edu.ph"
               className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="fp-id" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
-              Student ID or Username
+            <label
+              htmlFor="fp-id"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
+            >
+              ID ng Mag-aaral o Username
             </label>
             <input
               id="fp-id"
@@ -79,7 +86,7 @@ export default function ForgotPasswordPage() {
               required
               value={identityConfirm}
               onChange={(e) => setIdentityConfirm(e.target.value)}
-              placeholder="2026-00123 or username"
+              placeholder="2026-00123 o username"
               className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
             />
           </div>
@@ -90,7 +97,7 @@ export default function ForgotPasswordPage() {
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] py-3 text-sm font-bold text-white transition-colors"
           >
             <KeyRound className="w-4 h-4" />
-            {loading ? "Verifying..." : "Verify & Continue"}
+            {loading ? "Bineberipika..." : "Beripikahin at Magpatuloy"}
           </button>
         </form>
 
@@ -98,7 +105,7 @@ export default function ForgotPasswordPage() {
           href="/login"
           className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#526074] dark:text-[#9FB0C7] hover:text-[#142642]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
+          <ArrowLeft className="w-3.5 h-3.5" /> Bumalik sa Pag-sign In
         </Link>
       </div>
     </div>

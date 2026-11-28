@@ -80,14 +80,14 @@ export default function AdminDashboardPage() {
 
   const s = data.summary;
   const kpis = [
-    { label: "Registered Students", value: s.total_students, icon: Users, href: "/admin/students" },
-    { label: "Active Students", value: s.active_students, icon: UserCheck, href: "/admin/students" },
-    { label: "Published Books", value: s.total_books, icon: BookOpen, href: "/admin/books" },
-    { label: "Books Being Read", value: s.books_being_read, icon: BookOpenCheck, href: "/admin/activity" },
-    { label: "Books Completed", value: s.books_completed, icon: CheckCircle2, href: "/admin/activity" },
-    { label: "Reading Sessions", value: s.total_reading_sessions, icon: Clock, href: "/admin/analytics" },
-    { label: "Pending Requests", value: s.pending_requests, icon: ClipboardList, href: "/admin/requests" },
-    { label: "Student Reviews", value: s.total_reviews, icon: MessageSquareQuote, href: "/admin/reviews" },
+    { label: "Nakarehistrong Mag-aaral", value: s.total_students, icon: Users, href: "/admin/students" },
+    { label: "Aktibong Mag-aaral", value: s.active_students, icon: UserCheck, href: "/admin/students" },
+    { label: "Nailathalang Aklat", value: s.total_books, icon: BookOpen, href: "/admin/books" },
+    { label: "Mga Aklat na Binabasa", value: s.books_being_read, icon: BookOpenCheck, href: "/admin/activity" },
+    { label: "Mga Natapos na Aklat", value: s.books_completed, icon: CheckCircle2, href: "/admin/activity" },
+    { label: "Mga Sesyon ng Pagbabasa", value: s.total_reading_sessions, icon: Clock, href: "/admin/analytics" },
+    { label: "Nakabinbing Hiling", value: s.pending_requests, icon: ClipboardList, href: "/admin/requests" },
+    { label: "Mga Pagsusuri ng Mag-aaral", value: s.total_reviews, icon: MessageSquareQuote, href: "/admin/reviews" },
   ];
 
   return (
@@ -95,13 +95,14 @@ export default function AdminDashboardPage() {
       <div className="rounded-3xl bg-gradient-to-r from-[#142642] to-[#1E3A5F] text-[#FAF6EE] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 shadow-md">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#E5A93C]">
-            SALINTALA Administration
+            Pangangasiwa ng SALINTALA
           </p>
           <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold mt-1">
-            Library Overview & Live Analytics
+            Pangkalahatang-ideya ng Aklatan at Direktang Analitika
           </h1>
           <p className="text-sm text-[#D3DFEE] mt-1">
-            All metrics below are computed directly from live PostgreSQL/SQLite student, book, and session records.
+            Ang lahat ng sukatang ito ay kinukuha nang direkta mula sa totoong talaan ng mga
+            mag-aaral, aklat, at sesyon ng pagbabasa.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -109,18 +110,18 @@ export default function AdminDashboardPage() {
             href="/admin/discover"
             className="inline-flex items-center gap-2 rounded-xl bg-[#C68B2C] hover:bg-[#B4781A] px-4 py-2.5 text-xs font-bold text-[#0B1322]"
           >
-            <Globe2 className="w-4 h-4" /> Discover Online Books
+            <Globe2 className="w-4 h-4" /> Maghanap ng Aklat Online
           </Link>
           <Link
             href="/admin/books"
             className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 px-4 py-2.5 text-xs font-semibold text-white"
           >
-            Manage Catalog <ArrowRight className="w-3.5 h-3.5" />
+            Pamahalaan ang Katalogo <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* 8 KPI Cards */}
+      {/* 8 Kard ng Sukatan */}
       <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
@@ -144,71 +145,71 @@ export default function AdminDashboardPage() {
         })}
       </section>
 
-      {/* Interactive Charts Grid */}
+      {/* Mga Tsart */}
       <section className="grid lg:grid-cols-2 gap-6">
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Student Registration Trends
+            Daloy ng Pagpaparehistro ng Mag-aaral
           </h2>
           <TrendLineChart
             data={data.charts.registrationTrends.map((d) => ({ label: d.date, value: d.count }))}
-            unit=" students"
-            emptyMessage="No student registrations recorded yet."
+            unit=" mag-aaral"
+            emptyMessage="Wala pang naitalang pagpaparehistro ng mag-aaral."
           />
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Monthly Reading Activity (Sessions)
+            Buwanang Aktibidad sa Pagbabasa (Mga Sesyon)
           </h2>
           <TrendLineChart
             data={data.charts.readingActivityByDay.map((d) => ({
               label: d.period,
               value: d.sessions_count,
             }))}
-            unit=" sessions"
-            emptyMessage="No reading sessions logged yet."
+            unit=" sesyon"
+            emptyMessage="Wala pang naitalang sesyon ng pagbabasa."
           />
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Most-Read Books
+            Pinakamaraming Nagbasang Aklat
           </h2>
           <HorizontalBarChart
             data={data.charts.mostReadBooks.map((b) => ({
               label: b.title,
               value: b.readers_count,
-              sublabel: `${b.sessions_count} sessions`,
+              sublabel: `${b.sessions_count} sesyon`,
             }))}
-            unit=" readers"
+            unit=" mambabasa"
           />
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Most Popular Genres
+            Pinakasikat na mga Kategorya
           </h2>
           <HorizontalBarChart
             data={data.charts.popularGenres.map((g) => ({
               label: g.name,
               value: g.reader_entries,
-              sublabel: `${g.book_count} books`,
+              sublabel: `${g.book_count} aklat`,
             }))}
-            unit=" reads"
+            unit=" pagbasa"
             accentColor="#C68B2C"
           />
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Books with Highest Completion Rates
+            Mga Aklat na May Pinakamataas na Antas ng Pagtatapos
           </h2>
           <HorizontalBarChart
             data={data.charts.completionRates.map((c) => ({
               label: c.title,
               value: c.completion_rate,
-              sublabel: `${c.started_count} started`,
+              sublabel: `${c.started_count} nagsimula`,
             }))}
             unit="%"
             accentColor="#10B981"
@@ -217,31 +218,52 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Student Engagement Breakdown
+            Pagkakahati ng Pakikilahok ng Mag-aaral
           </h2>
           <EngagementSummaryBar
             segments={[
-              { label: "Currently Reading", value: data.charts.engagementBreakdown.reading_count, color: "#142642" },
-              { label: "Completed", value: data.charts.engagementBreakdown.completed_count, color: "#10B981" },
-              { label: "Want to Read", value: data.charts.engagementBreakdown.want_to_read_count, color: "#C68B2C" },
-              { label: "Favorited", value: data.charts.engagementBreakdown.favorites_count, color: "#E11D48" },
+              {
+                label: "Kasalukuyang Binabasa",
+                value: data.charts.engagementBreakdown.reading_count,
+                color: "#142642",
+              },
+              {
+                label: "Tapos Na",
+                value: data.charts.engagementBreakdown.completed_count,
+                color: "#10B981",
+              },
+              {
+                label: "Nais Basahin",
+                value: data.charts.engagementBreakdown.want_to_read_count,
+                color: "#C68B2C",
+              },
+              {
+                label: "Nasa Paborito",
+                value: data.charts.engagementBreakdown.favorites_count,
+                color: "#E11D48",
+              },
             ]}
           />
         </div>
       </section>
 
-      {/* Recent Audit Logs */}
+      {/* Kamakailang Talaan ng Aktibidad */}
       <section className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            Recent Administrative Activity
+            Kamakailang Aktibidad sa Pangangasiwa
           </h2>
-          <Link href="/admin/settings" className="text-xs font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline">
-            Full Audit Log
+          <Link
+            href="/admin/settings"
+            className="text-xs font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline"
+          >
+            Buong Talaan ng Pagsusuri
           </Link>
         </div>
         {data.recentLogs.length === 0 ? (
-          <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">No administrative actions logged yet.</p>
+          <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">
+            Wala pang naitalang aksyon ng tagapangasiwa.
+          </p>
         ) : (
           <div className="divide-y divide-[#EFE7D8] dark:divide-[#243554] text-sm">
             {data.recentLogs.map((log) => (

@@ -14,7 +14,7 @@ export default async function ReadBookPage({
   if (Number.isNaN(bookId)) notFound();
 
   return (
-    <Suspense fallback={<div className="p-8 text-sm">Opening SalinTala Reader...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm">Binubuksan ang SalinTala Reader...</div>}>
       <ReaderClient bookId={bookId} />
     </Suspense>
   );

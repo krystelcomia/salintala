@@ -44,7 +44,7 @@ export default function FavoritesPage() {
       body: JSON.stringify({ isFavorite: false }),
     });
     if (res.ok) {
-      toast("Removed from Favorites.", "info");
+      toast("Inalis sa Mga Paborito.", "info");
       load();
     }
   };
@@ -53,7 +53,7 @@ export default function FavoritesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Favorite Books
+          Mga Paboritong Aklat
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
           Mga paborito mong babasahin at akdang pampanitikan sa SalinTala.
@@ -65,15 +65,16 @@ export default function FavoritesPage() {
       ) : favorites.length === 0 ? (
         <div className="rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-10 text-center space-y-3">
           <Heart className="w-10 h-10 text-[#C68B2C] mx-auto" />
-          <h2 className="font-serif-literary text-lg font-bold">No favorite books saved yet</h2>
+          <h2 className="font-serif-literary text-lg font-bold">Wala pang naka-save na paboritong aklat</h2>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">
-            Click &ldquo;Add to Favorites&rdquo; on any Book Details page to keep your top reads here.
+            I-click ang &ldquo;Idagdag sa Paborito&rdquo; sa alinmang pahina ng Detalye ng Aklat
+            upang maitabi rito ang iyong mga paboritong babasahin.
           </p>
           <Link
             href="/student/explore"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2 text-xs font-semibold text-white"
           >
-            Explore Books <ArrowRight className="w-3.5 h-3.5" />
+            Galugarin ang mga Aklat <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       ) : (
@@ -108,14 +109,14 @@ export default function FavoritesPage() {
                     href={`/read/${item.book_id}`}
                     className="flex-1 text-center rounded-lg bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] py-2 text-xs font-semibold text-white"
                   >
-                    Read
+                    Basahin
                   </Link>
                   <button
                     type="button"
                     onClick={() => removeFavorite(item.book_id)}
                     className="rounded-lg border border-rose-200 dark:border-rose-900 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300"
                   >
-                    Unfavorite
+                    Alisin
                   </button>
                 </div>
               </div>

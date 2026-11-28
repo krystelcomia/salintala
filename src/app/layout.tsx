@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/ToastProvider";
 
 export const metadata: Metadata = {
-  title: "SALINTALA — Digital Filipino Reading Library",
+  title: "SALINTALA — Digital na Aklatan ng Panitikang Pilipino",
   description:
     "Bawat Kuwento, May Pamana. Bawat Pahina, May Kaalaman. Tuklasin at basahin ang yaman ng panitikang Pilipino.",
 };

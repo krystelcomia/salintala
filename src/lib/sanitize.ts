@@ -49,10 +49,10 @@ export function isValidStudentId(studentId: string): boolean {
 }
 
 export function formatReadingDuration(totalSeconds: number): string {
-  if (!totalSeconds || totalSeconds <= 0) return "0m";
+  if (!totalSeconds || totalSeconds <= 0) return "0 min";
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
-  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h`;
-  return `${Math.max(1, minutes)}m`;
+  if (hours > 0 && minutes > 0) return `${hours} oras ${minutes} min`;
+  if (hours > 0) return `${hours} oras`;
+  return `${Math.max(1, minutes)} min`;
 }

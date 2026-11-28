@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const rememberMe = Boolean(body.rememberMe);
 
     if (!identifier || !password) {
-      return Response.json({ error: "Please enter your email or username and password." }, { status: 400 });
+      return Response.json({ error: "Pakilagay ang iyong email o username at password." }, { status: 400 });
     }
 
     const user = await dbGet<{
@@ -33,12 +33,12 @@ export async function POST(request: NextRequest) {
     );
 
     if (!user || !verifyPassword(password, user.password_hash)) {
-      return Response.json({ error: "Invalid email/username or password." }, { status: 401 });
+      return Response.json({ error: "Mali ang email/username o password." }, { status: 401 });
     }
 
     if (user.status === "deactivated") {
       return Response.json(
-        { error: "Your account has been deactivated by an administrator. Please contact support." },
+        { error: "Hindi aktibo ang iyong account. Makipag-ugnayan sa tagapangasiwa ng aklatan." },
         { status: 403 }
       );
     }

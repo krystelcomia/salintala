@@ -30,10 +30,10 @@ export function BookCard({ book }: { book: BookCardData }) {
 
   const ctaHref = isReading ? `/read/${book.id}` : `/books/${book.id}`;
   const ctaLabel = isReading
-    ? "Continue Reading"
+    ? "Magpatuloy sa Pagbabasa"
     : book.reading_type === "hosted"
-      ? "View & Read"
-      : "View Details";
+      ? "Tingnan at Basahin"
+      : "Tingnan ang Detalye";
 
   return (
     <article className="group flex flex-col rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#263858] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-200 overflow-hidden">
@@ -54,15 +54,15 @@ export function BookCard({ book }: { book: BookCardData }) {
           >
             {book.reading_type === "hosted" ? (
               <>
-                <BookOpen className="w-3 h-3 shrink-0" /> Read Online
+                <BookOpen className="w-3 h-3 shrink-0" /> Basahin Online
               </>
             ) : book.reading_type === "preview" ? (
               <>
-                <ExternalLink className="w-3 h-3 shrink-0" /> Preview
+                <ExternalLink className="w-3 h-3 shrink-0" /> Pagsulyap
               </>
             ) : (
               <>
-                <ExternalLink className="w-3 h-3 shrink-0" /> External
+                <ExternalLink className="w-3 h-3 shrink-0" /> Panlabas
               </>
             )}
           </span>
@@ -78,10 +78,10 @@ export function BookCard({ book }: { book: BookCardData }) {
             <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
               <span>
                 {isCompleted
-                  ? "Completed"
+                  ? "Tapos Na"
                   : isReading
-                    ? "Currently Reading"
-                    : "Want to Read"}
+                    ? "Kasalukuyang Binabasa"
+                    : "Nais Basahin"}
               </span>
               {isReading && book.reading_type === "hosted" && <span>{progress}%</span>}
             </div>
@@ -119,7 +119,7 @@ export function BookCard({ book }: { book: BookCardData }) {
         <div className="mt-3 pt-3 border-t border-[#EFE7D8] dark:border-[#243554] flex items-center justify-between text-xs text-[#526074] dark:text-[#9FB0C7]">
           <span className="inline-flex items-center gap-1 font-semibold">
             <Star className="w-3.5 h-3.5 fill-[#C68B2C] text-[#C68B2C]" />
-            {Number(book.avg_rating || 0) > 0 ? Number(book.avg_rating).toFixed(1) : "New"}
+            {Number(book.avg_rating || 0) > 0 ? Number(book.avg_rating).toFixed(1) : "Bago"}
             {Number(book.review_count || 0) > 0 && (
               <span className="font-normal opacity-80">({book.review_count})</span>
             )}

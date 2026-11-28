@@ -15,11 +15,11 @@ export async function POST(request: NextRequest) {
     const kind = String(formData.get("kind") || "cover");
 
     if (!(file instanceof File)) {
-      return Response.json({ error: "No file uploaded." }, { status: 400 });
+      return Response.json({ error: "Walang na-upload na file." }, { status: 400 });
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      return Response.json({ error: "File exceeds 5MB upload limit." }, { status: 400 });
+      return Response.json({ error: "Lumampas sa 5MB limitasyon ang laki ng file." }, { status: 400 });
     }
 
     const ext = path.extname(file.name).toLowerCase();
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     if (kind === "cover") {
       const allowedImageExts = [".jpg", ".jpeg", ".png", ".webp"];
       if (!allowedImageExts.includes(ext)) {
-        return Response.json({ error: "Cover must be .jpg, .jpeg, .png, or .webp." }, { status: 400 });
+        return Response.json({ error: "Ang pabalat ay dapat .jpg, .jpeg, .png, o .webp." }, { status: 400 });
       }
       const filename = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
 
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
         return Response.json(
           {
             error:
-              "File upload on Vercel requires a Vercel Blob store (BLOB_READ_WRITE_TOKEN). You can paste a verified HTTPS cover URL instead.",
+              "Kinakailangan ang Vercel Blob store (BLOB_READ_WRITE_TOKEN) sa pag-upload ng file sa Vercel. Maaari ka ring magdikit ng beripikadong HTTPS URL ng pabalat.",
           },
           { status: 400 }
         );
@@ -58,16 +58,16 @@ export async function POST(request: NextRequest) {
 
     if (kind === "text") {
       if (ext !== ".txt" && ext !== ".md") {
-        return Response.json({ error: "Authorized text upload must be .txt or .md UTF-8 file." }, { status: 400 });
+        return Response.json({ error: "Ang awtorisadong teksto ay dapat .txt o .md UTF-8 file." }, { status: 400 });
       }
       const textContent = buffer.toString("utf8");
       if (textContent.trim().length < 40) {
-        return Response.json({ error: "Uploaded text file appears empty." }, { status: 400 });
+        return Response.json({ error: "Mukhang walang laman ang na-upload na text file." }, { status: 400 });
       }
       return Response.json({ textContent });
     }
 
-    return Response.json({ error: "Unsupported upload kind." }, { status: 400 });
+    return Response.json({ error: "Hindi suportadong uri ng pag-upload." }, { status: 400 });
   } catch (error) {
     return Response.json(
       { error: error instanceof Error ? error.message : "Upload failed." },

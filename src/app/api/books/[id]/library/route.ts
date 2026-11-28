@@ -51,10 +51,10 @@ export async function POST(
       const completedAt = status === "completed" ? nowStr : null;
       const label =
         status === "completed"
-          ? "Marked as completed"
+          ? "Minarkahang tapos na"
           : status === "want_to_read"
-            ? "Saved to Want to Read"
-            : "Started";
+            ? "Nai-save sa Nais Basahin"
+            : "Sinimulan";
 
       await dbRun(
         `INSERT INTO reading_progress (

@@ -38,7 +38,7 @@ export default function MyLibraryPage() {
     fetch("/api/student/library")
       .then((r) => r.json())
       .then((d) => setData(d))
-      .catch(() => toast("Failed to load library.", "error"))
+      .catch(() => toast("Hindi maikarga ang aklatan.", "error"))
       .finally(() => setLoading(false));
   };
 
@@ -46,7 +46,7 @@ export default function MyLibraryPage() {
     fetch("/api/student/library")
       .then((r) => r.json())
       .then((d) => setData(d))
-      .catch(() => toast("Failed to load library.", "error"))
+      .catch(() => toast("Hindi maikarga ang aklatan.", "error"))
       .finally(() => setLoading(false));
   }, [toast]);
 
@@ -57,17 +57,17 @@ export default function MyLibraryPage() {
       body: JSON.stringify(payload),
     });
     if (res.ok) {
-      toast("Library updated.", "success");
+      toast("Na-update ang iyong aklatan.", "success");
       load();
     } else {
-      toast("Unable to update shelf.", "error");
+      toast("Hindi ma-update ang istante.", "error");
     }
   };
 
   const removeEntry = async (bookId: number) => {
     const res = await fetch(`/api/books/${bookId}/library`, { method: "DELETE" });
     if (res.ok) {
-      toast("Removed from personal library.", "info");
+      toast("Inalis mula sa sariling aklatan.", "info");
       load();
     }
   };
@@ -81,11 +81,16 @@ export default function MyLibraryPage() {
           ? data?.completed || []
           : data?.favorites || [];
 
-  const tabs: Array<{ key: ShelfTab; label: string; count: number; icon: React.ComponentType<{ className?: string }> }> = [
-    { key: "reading", label: "Currently Reading", count: data?.currentlyReading.length || 0, icon: BookOpen },
-    { key: "want_to_read", label: "Want to Read", count: data?.wantToRead.length || 0, icon: Bookmark },
-    { key: "completed", label: "Completed", count: data?.completed.length || 0, icon: CheckCircle2 },
-    { key: "favorites", label: "Favorites", count: data?.favorites.length || 0, icon: Heart },
+  const tabs: Array<{
+    key: ShelfTab;
+    label: string;
+    count: number;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { key: "reading", label: "Kasalukuyang Binabasa", count: data?.currentlyReading.length || 0, icon: BookOpen },
+    { key: "want_to_read", label: "Nais Basahin", count: data?.wantToRead.length || 0, icon: Bookmark },
+    { key: "completed", label: "Tapos Na", count: data?.completed.length || 0, icon: CheckCircle2 },
+    { key: "favorites", label: "Mga Paborito", count: data?.favorites.length || 0, icon: Heart },
   ];
 
   return (
@@ -93,21 +98,21 @@ export default function MyLibraryPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-            My Personal Library
+            Aking Sariling Aklatan
           </h1>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7]">
-            Your private shelves, saved favorites, and active reading progress.
+            Ang iyong pribadong istante, mga naka-save na paborito, at kasalukuyang progreso.
           </p>
         </div>
         <Link
           href="/student/explore"
           className="inline-flex items-center gap-1.5 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2.5 text-xs font-semibold text-white"
         >
-          Discover More Books <ArrowRight className="w-3.5 h-3.5" />
+          Tumuklas ng Higit Pang Aklat <ArrowRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      {/* Tabs */}
+      {/* Mga Tab */}
       <div className="flex flex-wrap gap-2">
         {tabs.map((t) => {
           const Icon = t.icon;
@@ -142,10 +147,10 @@ export default function MyLibraryPage() {
       ) : activeList.length === 0 ? (
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-dashed border-[#D7CBB8] dark:border-[#2C4266] p-10 text-center">
           <p className="font-serif-literary text-lg font-bold text-[#142642] dark:text-[#FAF6EE]">
-            This shelf is empty
+            Walang laman ang istanteng ito
           </p>
           <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-            Add books from Explore Books to organize your reading journey.
+            Magdagdag ng mga aklat mula sa Galugarin ang mga Aklat upang maisaayos ang iyong pagbabasa.
           </p>
         </div>
       ) : (
@@ -178,7 +183,7 @@ export default function MyLibraryPage() {
                     <div className="mt-2">
                       <div className="flex justify-between text-[11px] mb-1">
                         <span className="truncate text-[#526074] dark:text-[#9FB0C7]">
-                          {item.last_position_label || "Ready to read"}
+                          {item.last_position_label || "Handa nang basahin"}
                         </span>
                         <span className="font-bold">{Math.round(item.progress_percent)}%</span>
                       </div>
@@ -197,7 +202,7 @@ export default function MyLibraryPage() {
                     href={`/read/${item.book_id}`}
                     className="rounded-lg bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-3 py-1.5 text-xs font-semibold text-white"
                   >
-                    {item.status === "reading" ? "Continue" : "Read"}
+                    {item.status === "reading" ? "Magpatuloy" : "Basahin"}
                   </Link>
                   {item.status !== "completed" && (
                     <button
@@ -205,13 +210,13 @@ export default function MyLibraryPage() {
                       onClick={() => updateShelf(item.book_id, { status: "completed" })}
                       className="rounded-lg border border-[#E5DCCB] dark:border-[#2C4266] px-2.5 py-1.5 text-xs font-medium hover:border-emerald-500"
                     >
-                      Mark Completed
+                      Markahang Tapos Na
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => updateShelf(item.book_id, { isFavorite: !item.is_favorite })}
-                    aria-label="Toggle favorite"
+                    aria-label="Idagdag o alisin sa paborito"
                     className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium inline-flex items-center gap-1 ${
                       item.is_favorite
                         ? "border-rose-300 bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
@@ -223,7 +228,7 @@ export default function MyLibraryPage() {
                   <button
                     type="button"
                     onClick={() => removeEntry(item.book_id)}
-                    aria-label="Remove from library"
+                    aria-label="Alisin mula sa aklatan"
                     className="ml-auto p-1.5 text-[#526074] hover:text-red-600"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

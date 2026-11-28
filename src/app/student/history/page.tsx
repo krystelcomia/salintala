@@ -51,10 +51,10 @@ export default function ReadingHistoryPage() {
     <div className="space-y-8">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Reading History & Bookmarks
+          Kasaysayan ng Pagbabasa at Mga Bookmark
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Your private log of reading sessions and saved passage bookmarks.
+          Ang iyong pribadong talaan ng mga sesyon ng pagbabasa at mga naka-save na bookmark.
         </p>
       </div>
 
@@ -62,18 +62,19 @@ export default function ReadingHistoryPage() {
         <div className="h-44 rounded-2xl bg-[#EFE7D8] dark:bg-[#192842] animate-pulse" />
       ) : (
         <div className="grid lg:grid-cols-12 gap-6">
-          {/* Sessions Log */}
+          {/* Talaan ng mga Sesyon */}
           <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
             <div className="flex items-center gap-2">
               <Clock className="w-5 h-5 text-[#C68B2C]" />
               <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-                Recent Reading Sessions
+                Kamakailang Mga Sesyon ng Pagbabasa
               </h2>
             </div>
 
             {sessions.length === 0 ? (
               <p className="text-sm text-[#526074] dark:text-[#9FB0C7] py-6">
-                No reading sessions recorded yet. Open a book to start tracking your reading history.
+                Wala pang naitalang sesyon ng pagbabasa. Magbukas ng aklat upang masimulan ang
+                pagsubaybay sa iyong kasaysayan.
               </p>
             ) : (
               <div className="divide-y divide-[#EFE7D8] dark:divide-[#243554]">
@@ -87,17 +88,20 @@ export default function ReadingHistoryPage() {
                         {s.book_title}
                       </Link>
                       <p className="text-xs text-[#526074] dark:text-[#9FB0C7]">
-                        {s.chapter_title || (s.chapter_number ? `Chapter ${s.chapter_number}` : s.genre_name)} •{" "}
-                        {new Date(s.ended_at + "Z").toLocaleString()}
+                        {s.chapter_title ||
+                          (s.chapter_number ? `Kabanata ${s.chapter_number}` : s.genre_name)}{" "}
+                        • {new Date(s.ended_at + "Z").toLocaleString()}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-xs font-bold text-[#142642] dark:text-[#E5A93C]">
-                        {s.duration_seconds > 0 ? formatReadingDuration(s.duration_seconds) : "Opened"}
+                        {s.duration_seconds > 0
+                          ? formatReadingDuration(s.duration_seconds)
+                          : "Binuksan"}
                       </p>
                       {s.reading_type === "hosted" && (
                         <p className="text-[11px] text-[#526074] dark:text-[#9FB0C7]">
-                          {Math.round(s.progress_after)}% progress
+                          {Math.round(s.progress_after)}% progreso
                         </p>
                       )}
                     </div>
@@ -107,18 +111,19 @@ export default function ReadingHistoryPage() {
             )}
           </div>
 
-          {/* Saved Bookmarks */}
+          {/* Mga Naka-save na Bookmark */}
           <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
             <div className="flex items-center gap-2">
               <Bookmark className="w-5 h-5 text-[#C68B2C]" />
               <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-                Saved Bookmarks
+                Mga Naka-save na Bookmark
               </h2>
             </div>
 
             {bookmarks.length === 0 ? (
               <p className="text-sm text-[#526074] dark:text-[#9FB0C7] py-6">
-                No bookmarks saved yet. Click &ldquo;Bookmark&rdquo; while reading any chapter.
+                Wala pang naka-save na bookmark. I-click ang &ldquo;Mga Bookmark&rdquo; habang
+                nagbabasa ng anumang kabanata.
               </p>
             ) : (
               <div className="space-y-3">
@@ -135,13 +140,18 @@ export default function ReadingHistoryPage() {
                         href={`/read/${bm.book_id}?chapter=${bm.chapter_number}&ratio=${bm.position_ratio}`}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#B4781A] dark:text-[#E5A93C] shrink-0"
                       >
-                        Jump <ArrowRight className="w-3 h-3" />
+                        Pumunta <ArrowRight className="w-3 h-3" />
                       </Link>
                     </div>
                     <p className="text-xs text-[#526074] dark:text-[#9FB0C7]">
-                      {bm.chapter_title || `Chapter ${bm.chapter_number}`} ({Math.round(bm.position_ratio * 100)}%)
+                      {bm.chapter_title || `Kabanata ${bm.chapter_number}`} (
+                      {Math.round(bm.position_ratio * 100)}%)
                     </p>
-                    {bm.note && <p className="text-xs italic text-[#172030] dark:text-[#F4EFE6]">&ldquo;{bm.note}&rdquo;</p>}
+                    {bm.note && (
+                      <p className="text-xs italic text-[#172030] dark:text-[#F4EFE6]">
+                        &ldquo;{bm.note}&rdquo;
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

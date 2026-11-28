@@ -132,11 +132,11 @@ export async function PATCH(
     await notifyUser({
       userId: studentId,
       type: "account_status",
-      title: status === "active" ? "Account Re-activated" : "Account Restriction Notice",
+      title: status === "active" ? "Aktibo Muli ang Account" : "Paunawa sa Limitasyon ng Account",
       message:
         status === "active"
-          ? "Your SalinTala student account is now active with full access."
-          : `Your account has been restricted by an administrator. ${restrictionReason}`,
+          ? "Ang iyong account ng mag-aaral sa SalinTala ay aktibo na muli at may ganap na pag-access."
+          : `Nilimitahan ng tagapangasiwa ang iyong account. ${restrictionReason}`,
       linkUrl: "/student/profile",
     });
   }

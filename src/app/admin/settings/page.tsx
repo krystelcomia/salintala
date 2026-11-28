@@ -35,10 +35,10 @@ export default function AdminSettingsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        toast(data.error || "Unable to create administrator.", "error");
+        toast(data.error || "Hindi magawa ang account ng tagapangasiwa.", "error");
         return;
       }
-      toast("New Administrator provisioned securely.", "success");
+      toast("Ligtas na nagawa ang bagong Tagapangasiwa.", "success");
       setForm({ fullName: "", email: "", username: "", password: "" });
       load();
     } finally {
@@ -50,10 +50,11 @@ export default function AdminSettingsPage() {
     <div className="space-y-8">
       <div>
         <h1 className="font-serif-literary text-2xl sm:text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-          Admin Settings & Security Logs
+          Mga Setting ng Tagapangasiwa at Talaan ng Seguridad
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-          Provision authorized administrator accounts and audit every administrative action.
+          Magtakda ng mga awtorisadong account ng tagapangasiwa at suriin ang bawat aksyon sa
+          pangangasiwa.
         </p>
       </div>
 
@@ -64,16 +65,19 @@ export default function AdminSettingsPage() {
         >
           <div className="flex items-center gap-2">
             <ShieldPlus className="w-5 h-5 text-[#C68B2C]" />
-            <h2 className="font-serif-literary text-lg font-bold">Create Administrator Account</h2>
+            <h2 className="font-serif-literary text-lg font-bold">
+              Gumawa ng Account ng Tagapangasiwa
+            </h2>
           </div>
           <p className="text-xs text-[#526074] dark:text-[#9FB0C7]">
-            Public self-registration is restricted to students. Only existing administrators can
-            create new admin accounts here or via CLI.
+            Ang pampublikong pagpaparehistro ay limitado sa mga mag-aaral lamang. Ang mga
+            kasalukuyang tagapangasiwa lamang ang maaaring gumawa ng bagong admin account dito o sa
+            pamamagitan ng CLI.
           </p>
 
           <input
             required
-            placeholder="Full Name"
+            placeholder="Buong Pangalan"
             value={form.fullName}
             onChange={(e) => setForm({ ...form, fullName: e.target.value })}
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -81,7 +85,7 @@ export default function AdminSettingsPage() {
           <input
             required
             type="email"
-            placeholder="Admin Email"
+            placeholder="Email ng Tagapangasiwa"
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -97,7 +101,7 @@ export default function AdminSettingsPage() {
             required
             type="password"
             minLength={10}
-            placeholder="Strong Password (10+ characters)"
+            placeholder="Matibay na Password (10+ karakter)"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-3.5 py-2.5 text-sm"
@@ -107,11 +111,13 @@ export default function AdminSettingsPage() {
             disabled={saving}
             className="w-full rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] py-2.5 text-xs font-bold text-white"
           >
-            {saving ? "Provisioning..." : "Provision Administrator"}
+            {saving ? "Ginagawa..." : "Magtalaga ng Tagapangasiwa"}
           </button>
 
           <div className="pt-3 border-t border-[#EFE7D8] dark:border-[#243554] space-y-2">
-            <h3 className="text-xs font-bold uppercase text-[#526074]">Active Administrators ({admins.length})</h3>
+            <h3 className="text-xs font-bold uppercase text-[#526074]">
+              Mga Aktibong Tagapangasiwa ({admins.length})
+            </h3>
             {admins.map((a) => (
               <div key={String(a.id)} className="text-xs flex justify-between">
                 <span className="font-semibold">{String(a.full_name)}</span>
@@ -124,11 +130,13 @@ export default function AdminSettingsPage() {
         <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-4">
           <div className="flex items-center gap-2">
             <ClipboardCheck className="w-5 h-5 text-[#C68B2C]" />
-            <h2 className="font-serif-literary text-lg font-bold">Administrative Audit Trail</h2>
+            <h2 className="font-serif-literary text-lg font-bold">
+              Talaan ng Pagsusuri sa Pangangasiwa
+            </h2>
           </div>
 
           {auditLogs.length === 0 ? (
-            <p className="text-sm text-[#526074]">No administrative actions recorded yet.</p>
+            <p className="text-sm text-[#526074]">Wala pang naitalang aksyon ng tagapangasiwa.</p>
           ) : (
             <div className="divide-y divide-[#EFE7D8] dark:divide-[#243554] max-h-[540px] overflow-y-auto text-xs">
               {auditLogs.map((l) => (
@@ -141,7 +149,7 @@ export default function AdminSettingsPage() {
                   </div>
                   <p className="text-[#39485E] dark:text-[#C5D1E2]">{String(l.details)}</p>
                   <p className="text-[11px] text-[#526074]">
-                    Admin: {String(l.admin_name)} (@{String(l.admin_username)})
+                    Tagapangasiwa: {String(l.admin_name)} (@{String(l.admin_username)})
                   </p>
                 </div>
               ))}

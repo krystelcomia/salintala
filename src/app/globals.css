@@ -25,6 +25,10 @@
   --ink-muted: #9FB0C7;
 }
 
+html {
+  font-size: 17px;
+}
+
 body {
   background-color: var(--bg-cream);
   color: var(--ink-primary);

@@ -299,7 +299,7 @@ export async function discoverOnlineBooks(query: string, sourceFilter = "all"): 
   if (wantIA) {
     tasks.push(
       searchInternetArchive(query).catch((err) => {
-        warnings.push(`Internet Archive / Gutenberg search limited: ${err.message}`);
+        warnings.push(`Limitado ang paghahanap sa Internet Archive / Gutenberg: ${err.message}`);
         return [];
       })
     );
@@ -307,7 +307,7 @@ export async function discoverOnlineBooks(query: string, sourceFilter = "all"): 
   if (wantWiki) {
     tasks.push(
       searchWikisourceTagalog(query).catch((err) => {
-        warnings.push(`Tagalog Wikisource search limited: ${err.message}`);
+        warnings.push(`Limitado ang paghahanap sa Tagalog Wikisource: ${err.message}`);
         return [];
       })
     );
@@ -315,7 +315,7 @@ export async function discoverOnlineBooks(query: string, sourceFilter = "all"): 
   if (wantOL) {
     tasks.push(
       searchOpenLibrary(query).catch((err) => {
-        warnings.push(`Open Library search limited: ${err.message}`);
+        warnings.push(`Limitado ang paghahanap sa Open Library: ${err.message}`);
         return [];
       })
     );
@@ -323,7 +323,7 @@ export async function discoverOnlineBooks(query: string, sourceFilter = "all"): 
   if (wantGB) {
     tasks.push(
       searchGoogleBooks(query).catch((err) => {
-        warnings.push(`Google Books unavailable (rate limit or no key): ${err.message}`);
+        warnings.push(`Hindi magamit ang Google Books sa ngayon: ${err.message}`);
         return [];
       })
     );
@@ -375,7 +375,7 @@ export async function verifySourceUrls(params: {
       sourceOk: false,
       readingOk: false,
       coverOk: false,
-      message: "Source URL and Reading URL must be valid http:// or https:// links.",
+      message: "Ang URL ng Pinagmulan at URL sa Pagbabasa ay dapat wastong http:// o https:// na link.",
     };
   }
 
@@ -416,8 +416,8 @@ export async function verifySourceUrls(params: {
     readingOk,
     coverOk,
     message: valid
-      ? "Verified: Source and reading destination URLs responded with valid HTTP status."
-      : "Could not reach one or more source URLs. Confirm URL accuracy before publishing.",
+      ? "Naberipika: Tumugon nang wasto ang pinagmulan at patutunguhang URL sa pagbabasa."
+      : "Hindi maabot ang isa o higit pang URL ng pinagmulan. Kumpirmahin ang kawastuhan bago ilathala.",
   };
 }
 

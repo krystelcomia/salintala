@@ -63,11 +63,11 @@ export async function PATCH(
   });
 
   const statusLabelMap: Record<string, string> = {
-    pending: "Pending",
-    under_review: "Under Review",
-    approved: "Approved",
-    added_to_library: "Added to Library",
-    rejected: "Rejected",
+    pending: "Nakabinbin",
+    under_review: "Sinusuri",
+    approved: "Naaprubahan",
+    added_to_library: "Idinagdag sa Aklatan",
+    rejected: "Tinanggihan",
   };
 
   await notifyUser({
@@ -75,11 +75,11 @@ export async function PATCH(
     type: finalStatus === "added_to_library" ? "request_fulfilled" : "request_updated",
     title:
       finalStatus === "added_to_library"
-        ? `Requested Book Available: ${existing.title}`
-        : `Book Request Updated (${statusLabelMap[finalStatus]})`,
+        ? `Magagamit na ang Hiniling na Aklat: ${existing.title}`
+        : `Na-update ang Hiling na Aklat (${statusLabelMap[finalStatus]})`,
     message:
       adminResponse ||
-      `Your request for "${existing.title}" is now marked as ${statusLabelMap[finalStatus]}.`,
+      `Ang iyong hiling para sa "${existing.title}" ay minarkahan ngayon bilang ${statusLabelMap[finalStatus]}.`,
     linkUrl: linkedBookId ? `/books/${linkedBookId}` : "/student/requests",
   });
 

@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || !verificationCode) {
       return Response.json(
-        { error: "Please enter both your registered email and Student ID (or Username) to verify your identity." },
+        { error: "Pakilagay ang iyong nakarehistrong email at ID ng Mag-aaral (o Username) upang maberipika." },
         { status: 400 }
       );
     }
@@ -33,14 +33,14 @@ export async function POST(request: NextRequest) {
 
     if (!user) {
       return Response.json(
-        { error: "No matching account found for those verification details." },
+        { error: "Walang natagpuang account para sa mga detalyeng iyon." },
         { status: 404 }
       );
     }
 
     if (user.status === "deactivated") {
       return Response.json(
-        { error: "Deactivated accounts cannot reset passwords. Contact an administrator." },
+        { error: "Hindi maaaring mag-reset ng password ang mga hindi aktibong account. Makipag-ugnayan sa tagapangasiwa." },
         { status: 403 }
       );
     }
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     if (!matchesStudentId && !matchesUsername) {
       return Response.json(
-        { error: "Verification details did not match. Confirm your email and Student ID or Username." },
+        { error: "Hindi nagtugma ang mga detalye. Kumpirmahin ang iyong email at ID ng Mag-aaral o Username." },
         { status: 400 }
       );
     }
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
     return Response.json({
       ok: true,
-      message: "Identity verified. Proceed to set your new password within 30 minutes.",
+      message: "Naberipika ang pagkakakilanlan. Magpatuloy sa pagtatakda ng bagong password sa loob ng 30 minuto.",
       resetUrl: `/reset-password?token=${rawToken}`,
       token: rawToken,
     });

@@ -64,7 +64,7 @@ export default function StudentDashboardPage() {
           setData(dashRes);
         }
       })
-      .catch(() => setError("Unable to load dashboard data."))
+      .catch(() => setError("Hindi maikarga ang datos ng iyong talaan."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -84,14 +84,14 @@ export default function StudentDashboardPage() {
   if (error || !data) {
     return (
       <div className="rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-6 text-sm text-red-800 dark:text-red-200">
-        {error || "Failed to load student dashboard."}
+        {error || "Hindi maikarga ang talaan ng mag-aaral."}
       </div>
     );
   }
 
   return (
     <div className="space-y-8">
-      {/* Welcome & Featured Hero */}
+      {/* Maligayang Pagbati at Tampok na Aklat */}
       <section className="rounded-3xl bg-gradient-to-br from-[#142642] via-[#1B3358] to-[#0F1D33] text-[#FAF6EE] p-6 sm:p-8 shadow-lg border border-[#C68B2C]/25">
         <div className="grid lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-7 space-y-3">
@@ -112,13 +112,13 @@ export default function StudentDashboardPage() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[#C68B2C] hover:bg-[#B4781A] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0B1322] transition-colors"
               >
                 <Compass className="w-4 h-4" />
-                Explore Library
+                Galugarin ang Aklatan
               </Link>
               <Link
                 href="/student/requests"
                 className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
               >
-                Request a Book
+                Humiling ng Aklat
               </Link>
             </div>
           </div>
@@ -135,7 +135,7 @@ export default function StudentDashboardPage() {
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#E5A93C]">
-                  Featured Recommendation
+                  Tampok na Rekomendasyon
                 </p>
                 <h2 className="font-serif-literary text-base font-bold leading-snug line-clamp-2">
                   {data.featuredBook.title}
@@ -146,7 +146,7 @@ export default function StudentDashboardPage() {
                   href={`/books/${data.featuredBook.id}`}
                   className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#E5A93C] hover:underline"
                 >
-                  Open Book <ArrowRight className="w-3.5 h-3.5" />
+                  Buksan ang Aklat <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
@@ -154,12 +154,12 @@ export default function StudentDashboardPage() {
         </div>
       </section>
 
-      {/* Reading Statistics */}
+      {/* Estadistika sa Pagbabasa */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
-              Books Started
+              Nasimulang Aklat
             </span>
             <BookOpen className="w-4 h-4 text-[#142642] dark:text-[#E5A93C]" />
           </div>
@@ -167,40 +167,42 @@ export default function StudentDashboardPage() {
             {data.stats.totalStarted}
           </p>
           <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">
-            Avg. {data.stats.avgProgress}% completion
+            Karaniwang {data.stats.avgProgress}% ang natapos
           </p>
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
-              Books Completed
+              Natapos na Aklat
             </span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
             {data.stats.booksCompleted}
           </p>
-          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">Finished works</p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">Mga natapos na akda</p>
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
-              Currently Reading
+              Kasalukuyang Binabasa
             </span>
             <Flame className="w-4 h-4 text-[#C68B2C]" />
           </div>
           <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
             {data.stats.currentlyReading}
           </p>
-          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">Active books in progress</p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">
+            Kasalukuyang ipinagpapatuloy
+          </p>
         </div>
 
         <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
-              Reading Time
+              Oras ng Pagbabasa
             </span>
             <Clock className="w-4 h-4 text-[#1E3A5F] dark:text-[#E5A93C]" />
           </div>
@@ -208,20 +210,20 @@ export default function StudentDashboardPage() {
             {formatReadingDuration(data.stats.totalReadingSeconds)}
           </p>
           <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">
-            {data.stats.sessionsCount} recorded sessions
+            {data.stats.sessionsCount} naitalang sesyon
           </p>
         </div>
       </section>
 
-      {/* Continue Reading */}
+      {/* Magpatuloy sa Pagbabasa */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-serif-literary text-xl sm:text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Continue Reading
+              Magpatuloy sa Pagbabasa
             </h2>
             <p className="text-xs sm:text-sm text-[#526074] dark:text-[#9FB0C7]">
-              Resume directly at your last saved chapter and reading position.
+              Bumalik nang direkta sa iyong huling kabanata at posisyon ng pagbabasa.
             </p>
           </div>
           {data.continueReading.length > 0 && (
@@ -229,7 +231,7 @@ export default function StudentDashboardPage() {
               href="/student/continue-reading"
               className="text-xs sm:text-sm font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline"
             >
-              View All
+              Tingnan Lahat
             </Link>
           )}
         </div>
@@ -237,16 +239,17 @@ export default function StudentDashboardPage() {
         {data.continueReading.length === 0 ? (
           <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-dashed border-[#D7CBB8] dark:border-[#2C4266] p-8 text-center">
             <p className="font-serif-literary text-base font-semibold text-[#142642] dark:text-[#FAF6EE]">
-              No ongoing reads yet
+              Wala pang kasalukuyang binabasang aklat
             </p>
             <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
-              Open any Filipino novel, poem, or story from Explore Books and your exact reading position will save automatically here.
+              Magbukas ng anumang nobela, tula, o kuwento mula sa Galugarin ang mga Aklat at
+              awtomatikong mai-save ang iyong posisyon dito.
             </p>
             <Link
               href="/student/explore"
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2 text-xs font-semibold text-white"
             >
-              Browse Books <ArrowRight className="w-3.5 h-3.5" />
+              Maghanap ng Aklat <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         ) : (
@@ -278,7 +281,7 @@ export default function StudentDashboardPage() {
                         {item.author}
                       </p>
                       <p className="text-[11px] text-[#526074] dark:text-[#9FB0C7] mt-1.5 line-clamp-1">
-                        Position: {item.last_position_label || `Chapter ${item.current_chapter_number}`}
+                        Posisyon: {item.last_position_label || `Kabanata ${item.current_chapter_number}`}
                       </p>
                     </div>
 
@@ -286,7 +289,7 @@ export default function StudentDashboardPage() {
                       {item.reading_type === "hosted" ? (
                         <div>
                           <div className="flex justify-between text-[11px] font-semibold mb-1">
-                            <span>Progress</span>
+                            <span>Progreso</span>
                             <span className="text-[#142642] dark:text-[#E5A93C]">{pct}%</span>
                           </div>
                           <div className="h-2 rounded-full bg-[#EFE7D8] dark:bg-[#1E2E4A] overflow-hidden">
@@ -298,7 +301,7 @@ export default function StudentDashboardPage() {
                         </div>
                       ) : (
                         <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                          External Reference
+                          Panlabas na Sanggunian
                         </p>
                       )}
 
@@ -306,7 +309,7 @@ export default function StudentDashboardPage() {
                         href={`/read/${item.id}`}
                         className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] py-2 text-xs font-bold text-white transition-colors"
                       >
-                        Continue Reading <ArrowRight className="w-3.5 h-3.5" />
+                        Magpatuloy sa Pagbabasa <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
                   </div>
@@ -317,22 +320,23 @@ export default function StudentDashboardPage() {
         )}
       </section>
 
-      {/* Recommended Books */}
+      {/* Inirerekomendang Aklat */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-serif-literary text-xl sm:text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Recommended For You
+              Inirerekomenda Para sa Iyo
             </h2>
             <p className="text-xs sm:text-sm text-[#526074] dark:text-[#9FB0C7]">
-              Selected from your reading history, preferred genres, and recently viewed works.
+              Pinili batay sa iyong kasaysayan ng pagbabasa, paboritong kategorya, at mga kamakailang
+              tiningnan na akda.
             </p>
           </div>
           <Link
             href="/student/explore"
             className="text-xs sm:text-sm font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline"
           >
-            Explore All
+            Tingnan Lahat
           </Link>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
@@ -342,13 +346,13 @@ export default function StudentDashboardPage() {
         </div>
       </section>
 
-      {/* Popular & Recently Added */}
+      {/* Sikat at Bagong Dagdag */}
       <section className="grid lg:grid-cols-2 gap-8">
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-[#C68B2C]" />
             <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Popular Among Students
+              Sikat sa mga Mag-aaral
             </h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -362,7 +366,7 @@ export default function StudentDashboardPage() {
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#C68B2C]" />
             <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
-              Recently Added
+              Mga Bagong Dagdag
             </h2>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">

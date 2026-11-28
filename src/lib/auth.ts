@@ -150,7 +150,7 @@ export async function requireApiUser(): Promise<
   const user = await getCurrentUser();
   if (!user) {
     return {
-      error: Response.json({ error: "Authentication required. Please log in." }, { status: 401 }),
+      error: Response.json({ error: "Kinakailangan ang pag-log in. Pakipasok ang iyong account." }, { status: 401 }),
     };
   }
   return { user };
@@ -162,12 +162,12 @@ export async function requireApiAdmin(): Promise<
   const user = await getCurrentUser();
   if (!user) {
     return {
-      error: Response.json({ error: "Authentication required." }, { status: 401 }),
+      error: Response.json({ error: "Kinakailangan ang pag-log in." }, { status: 401 }),
     };
   }
   if (user.role !== "admin") {
     return {
-      error: Response.json({ error: "Forbidden: Administrator privileges required." }, { status: 403 }),
+      error: Response.json({ error: "Ipinagbabawal: Kinakailangan ang karapatan ng tagapangasiwa." }, { status: 403 }),
     };
   }
   return { user };
@@ -179,12 +179,12 @@ export async function requireApiStudent(): Promise<
   const user = await getCurrentUser();
   if (!user) {
     return {
-      error: Response.json({ error: "Authentication required." }, { status: 401 }),
+      error: Response.json({ error: "Kinakailangan ang pag-log in." }, { status: 401 }),
     };
   }
   if (user.role !== "student") {
     return {
-      error: Response.json({ error: "Forbidden: Student account required." }, { status: 403 }),
+      error: Response.json({ error: "Ipinagbabawal: Kinakailangan ang account ng mag-aaral." }, { status: 403 }),
     };
   }
   return { user };

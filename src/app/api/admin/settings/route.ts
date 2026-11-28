@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
     if (!fullName || !isValidEmail(email) || !isValidUsername(username) || password.length < 10) {
       return Response.json(
-        { error: "Provide full name, valid email, username, and a strong password (10+ characters)." },
+        { error: "Magbigay ng buong pangalan, wastong email, username, at matibay na password (10+ karakter)." },
         { status: 400 }
       );
     }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       [email, username]
     );
     if (dup) {
-      return Response.json({ error: "Email or username already exists." }, { status: 409 });
+      return Response.json({ error: "Ginagamit na ang email o username na ito." }, { status: 409 });
     }
 
     const res = await dbRun(

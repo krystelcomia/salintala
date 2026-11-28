@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => remove(item.id)}
-              aria-label="Dismiss notification"
+              aria-label="Isara ang abiso"
               className="opacity-60 hover:opacity-100"
             >
               <X className="w-4 h-4" />

@@ -92,14 +92,14 @@ export async function POST(request: NextRequest) {
     const linkedRequestId = body.linkedRequestId ? Number.parseInt(String(body.linkedRequestId), 10) : null;
 
     if (!title || !author || !description) {
-      return Response.json({ error: "Title, author, and description are required." }, { status: 400 });
+      return Response.json({ error: "Kinakailangan ang pamagat, may-akda, at paglalarawan." }, { status: 400 });
     }
     if (coverUrl && !isValidCoverUrl(coverUrl)) {
-      return Response.json({ error: "Cover URL must be a valid http(s) URL or uploaded cover path." }, { status: 400 });
+      return Response.json({ error: "Ang URL ng pabalat ay dapat wastong http(s) URL o nakaupload na landas." }, { status: 400 });
     }
     if ((readingType === "external" || readingType === "preview") && !isValidHttpUrl(readingUrl)) {
       return Response.json(
-        { error: "External and preview books require a valid http:// or https:// reading URL." },
+        { error: "Ang mga panlabas at pagsulyap na aklat ay nangangailangan ng wastong http:// o https:// na URL." },
         { status: 400 }
       );
     }
@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (!genreRow) {
-      return Response.json({ error: "Please select a valid genre category." }, { status: 400 });
+      return Response.json({ error: "Pakipili ang wastong kategorya." }, { status: 400 });
     }
 
     let chaptersToInsert: Array<{ chapterNumber: number; title: string; content: string }> = [];
@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
         return Response.json(
           {
             error:
-              "Hosted books require authorized chapter content (or switch Reading Type to External Link / Preview if full text cannot be hosted).",
+              "Ang mga nakahost na aklat ay nangangailangan ng awtorisadong nilalaman ng kabanata (o ilipat ang Uri sa Panlabas na Link / Pagsulyap kung hindi maiho-host ang buong teksto).",
           },
           { status: 400 }
         );
@@ -252,8 +252,8 @@ export async function POST(request: NextRequest) {
       await notifyUser({
         userId: notifTarget.userId,
         type: "request_fulfilled",
-        title: "Requested Book Added to SalinTala!",
-        message: `Your requested book "${notifTarget.reqTitle}" is now available in the SalinTala library.`,
+        title: "Idinagdag sa SalinTala ang Hiniling na Aklat!",
+        message: `Ang iyong hiniling na aklat na "${notifTarget.reqTitle}" ay mababasa na ngayon sa aklatan ng SalinTala.`,
         linkUrl: `/books/${bookId}`,
       });
     }
