@@ -1,0 +1,92 @@
+import { NextRequest } from "next/server";
+import { getDb } from "@/lib/db";
+import { requireApiAdmin } from "@/lib/auth";
+import { logAdminAction } from "@/lib/audit";
+import { notifyUser } from "@/lib/notifications";
+import { sanitizeText } from "@/lib/sanitize";
+
+const ALLOWED_STATUSES = ["pending", "under_review", "approved", "added_to_library", "rejected"] as const;
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireApiAdmin();
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  const reqId = Number.parseInt(id, 10);
+  if (Number.isNaN(reqId)) {
+    return Response.json({ error: "Invalid request ID." }, { status: 400 });
+  }
+
+  const body = (await request.json()) as Record<string, unknown>;
+  const status = String(body.status || "");
+  const adminResponse = sanitizeText(body.adminResponse || "", 1500);
+  const linkedBookId = body.linkedBookId ? Number.parseInt(String(body.linkedBookId), 10) : null;
+
+  if (!ALLOWED_STATUSES.includes(status as (typeof ALLOWED_STATUSES)[number])) {
+    return Response.json({ error: "Invalid request status." }, { status: 400 });
+  }
+
+  const db = getDb();
+  const existing = db
+    .prepare("SELECT * FROM book_requests WHERE id = ?")
+    .get(reqId) as { id: number; user_id: number; title: string; linked_book_id: number | null } | undefined;
+
+  if (!existing) {
+    return Response.json({ error: "Book request not found." }, { status: 404 });
+  }
+
+  const finalStatus = linkedBookId ? "added_to_library" : status;
+
+  db.prepare(`
+    UPDATE book_requests
+    SET status = ?,
+        admin_response = ?,
+        linked_book_id = COALESCE(?, linked_book_id),
+        reviewed_by = ?,
+        updated_at = datetime('now')
+    WHERE id = ?
+  `).run(finalStatus, adminResponse, linkedBookId, auth.user.id, reqId);
+
+  logAdminAction({
+    adminId: auth.user.id,
+    action: `request_${finalStatus}`,
+    targetType: "book_request",
+    targetId: reqId,
+    details: `Updated request "${existing.title}" to ${finalStatus}`,
+  });
+
+  const statusLabelMap: Record<string, string> = {
+    pending: "Pending",
+    under_review: "Under Review",
+    approved: "Approved",
+    added_to_library: "Added to Library",
+    rejected: "Rejected",
+  };
+
+  notifyUser({
+    userId: existing.user_id,
+    type: finalStatus === "added_to_library" ? "request_fulfilled" : "request_updated",
+    title:
+      finalStatus === "added_to_library"
+        ? `Requested Book Available: ${existing.title}`
+        : `Book Request Updated (${statusLabelMap[finalStatus]})`,
+    message:
+      adminResponse ||
+      `Your request for "${existing.title}" is now marked as ${statusLabelMap[finalStatus]}.`,
+    linkUrl: linkedBookId ? `/books/${linkedBookId}` : "/student/requests",
+  });
+
+  const updated = db
+    .prepare(`
+      SELECT br.*, b.title AS linked_book_title
+      FROM book_requests br
+      LEFT JOIN books b ON b.id = br.linked_book_id
+      WHERE br.id = ?
+    `)
+    .get(reqId);
+
+  return Response.json({ request: updated });
+}

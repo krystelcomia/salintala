@@ -1,0 +1,106 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { KeyRound, ArrowLeft } from "lucide-react";
+import { AppLogo } from "@/components/AppLogo";
+
+export default function ForgotPasswordPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [identityConfirm, setIdentityConfirm] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, identityConfirm }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not verify recovery details.");
+        return;
+      }
+      router.push(data.resetUrl);
+    } catch {
+      setError("Network error while verifying account.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[#FAF6EE] dark:bg-[#0B1322]">
+      <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-8 shadow-lg">
+        <AppLogo href="/" />
+        <h1 className="font-serif-literary text-2xl font-bold text-[#142642] dark:text-[#FAF6EE] mt-6">
+          Password Recovery
+        </h1>
+        <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
+          Verify your registered email and Student ID (or Username) to generate a single-use password reset token.
+        </p>
+
+        {error && (
+          <div className="mt-4 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 px-4 py-3 text-sm text-red-800 dark:text-red-200">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label htmlFor="fp-email" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
+              Registered Email
+            </label>
+            <input
+              id="fp-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="student@school.edu.ph"
+              className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="fp-id" className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1">
+              Student ID or Username
+            </label>
+            <input
+              id="fp-id"
+              type="text"
+              required
+              value={identityConfirm}
+              onChange={(e) => setIdentityConfirm(e.target.value)}
+              placeholder="2026-00123 or username"
+              className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] py-3 text-sm font-bold text-white transition-colors"
+          >
+            <KeyRound className="w-4 h-4" />
+            {loading ? "Verifying..." : "Verify & Continue"}
+          </button>
+        </form>
+
+        <Link
+          href="/login"
+          className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#526074] dark:text-[#9FB0C7] hover:text-[#142642]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" /> Back to Sign In
+        </Link>
+      </div>
+    </div>
+  );
+}

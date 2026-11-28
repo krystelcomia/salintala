@@ -1,0 +1,377 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Sparkles,
+  ArrowRight,
+  Compass,
+  TrendingUp,
+} from "lucide-react";
+import { BookCard, type BookCardData } from "@/components/BookCard";
+import { BookCoverImage } from "@/components/BookCoverImage";
+import { formatReadingDuration } from "@/lib/sanitize";
+
+interface ContinueReadingItem {
+  id: number;
+  title: string;
+  author: string;
+  cover_url: string;
+  reading_type: "hosted" | "external" | "preview";
+  genre_name: string;
+  progress_percent: number;
+  current_chapter_number: number;
+  last_position_label: string;
+  last_read_at: string | null;
+}
+
+interface DashboardData {
+  stats: {
+    totalStarted: number;
+    booksCompleted: number;
+    currentlyReading: number;
+    totalReadingSeconds: number;
+    avgProgress: number;
+    sessionsCount: number;
+  };
+  featuredBook: (BookCardData & { synopsis?: string; publication_year?: number | null }) | null;
+  continueReading: ContinueReadingItem[];
+  recommendedBooks: BookCardData[];
+  popularBooks: BookCardData[];
+  recentlyAddedBooks: BookCardData[];
+}
+
+export default function StudentDashboardPage() {
+  const [user, setUser] = useState<{ full_name: string; username: string } | null>(null);
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/auth/me").then((r) => r.json()),
+      fetch("/api/student/dashboard").then((r) => r.json()),
+    ])
+      .then(([meRes, dashRes]) => {
+        if (meRes.user) setUser(meRes.user);
+        if (dashRes.error) {
+          setError(dashRes.error);
+        } else {
+          setData(dashRes);
+        }
+      })
+      .catch(() => setError("Unable to load dashboard data."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6 animate-pulse">
+        <div className="h-44 rounded-3xl bg-[#EFE7D8] dark:bg-[#192842]" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded-2xl bg-[#EFE7D8] dark:bg-[#192842]" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="rounded-2xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 p-6 text-sm text-red-800 dark:text-red-200">
+        {error || "Failed to load student dashboard."}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Welcome & Featured Hero */}
+      <section className="rounded-3xl bg-gradient-to-br from-[#142642] via-[#1B3358] to-[#0F1D33] text-[#FAF6EE] p-6 sm:p-8 shadow-lg border border-[#C68B2C]/25">
+        <div className="grid lg:grid-cols-12 gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C68B2C]/20 border border-[#C68B2C]/40 px-3 py-1 text-xs font-semibold text-[#E5A93C]">
+              <Sparkles className="w-3.5 h-3.5" />
+              Maligayang Pagbabalik
+            </span>
+            <h1 className="font-serif-literary text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
+              Kumusta, {user?.full_name || "Mambabasa"}!
+            </h1>
+            <p className="text-sm sm:text-base text-[#D3DFEE] max-w-2xl leading-relaxed">
+              Tuklasin ang mga kuwento, tula, at nobelang pamana ng ating lahi. Bawat pahina ay
+              naghahatid ng bagong pag-unawa at inspirasyon.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link
+                href="/student/explore"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#C68B2C] hover:bg-[#B4781A] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0B1322] transition-colors"
+              >
+                <Compass className="w-4 h-4" />
+                Explore Library
+              </Link>
+              <Link
+                href="/student/requests"
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
+              >
+                Request a Book
+              </Link>
+            </div>
+          </div>
+
+          {data.featuredBook && (
+            <div className="lg:col-span-5 rounded-2xl bg-white/10 backdrop-blur-xs border border-white/15 p-4 flex gap-4 items-center">
+              <div className="w-24 sm:w-28 aspect-[2/3] rounded-xl overflow-hidden shrink-0 shadow-md">
+                <BookCoverImage
+                  src={data.featuredBook.cover_url}
+                  title={data.featuredBook.title}
+                  author={data.featuredBook.author}
+                  className="w-full h-full"
+                />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[#E5A93C]">
+                  Featured Recommendation
+                </p>
+                <h2 className="font-serif-literary text-base font-bold leading-snug line-clamp-2">
+                  {data.featuredBook.title}
+                </h2>
+                <p className="text-xs text-[#D3DFEE] truncate">{data.featuredBook.author}</p>
+                <p className="text-xs text-[#C5D3E6] line-clamp-2">{data.featuredBook.description}</p>
+                <Link
+                  href={`/books/${data.featuredBook.id}`}
+                  className="inline-flex items-center gap-1 pt-1 text-xs font-bold text-[#E5A93C] hover:underline"
+                >
+                  Open Book <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Reading Statistics */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
+              Books Started
+            </span>
+            <BookOpen className="w-4 h-4 text-[#142642] dark:text-[#E5A93C]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+            {data.stats.totalStarted}
+          </p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">
+            Avg. {data.stats.avgProgress}% completion
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
+              Books Completed
+            </span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+            {data.stats.booksCompleted}
+          </p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">Finished works</p>
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
+              Currently Reading
+            </span>
+            <Flame className="w-4 h-4 text-[#C68B2C]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+            {data.stats.currentlyReading}
+          </p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">Active books in progress</p>
+        </div>
+
+        <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7]">
+              Reading Time
+            </span>
+            <Clock className="w-4 h-4 text-[#1E3A5F] dark:text-[#E5A93C]" />
+          </div>
+          <p className="mt-2 text-3xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+            {formatReadingDuration(data.stats.totalReadingSeconds)}
+          </p>
+          <p className="text-xs text-[#526074] dark:text-[#9FB0C7] mt-1">
+            {data.stats.sessionsCount} recorded sessions
+          </p>
+        </div>
+      </section>
+
+      {/* Continue Reading */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-serif-literary text-xl sm:text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+              Continue Reading
+            </h2>
+            <p className="text-xs sm:text-sm text-[#526074] dark:text-[#9FB0C7]">
+              Resume directly at your last saved chapter and reading position.
+            </p>
+          </div>
+          {data.continueReading.length > 0 && (
+            <Link
+              href="/student/continue-reading"
+              className="text-xs sm:text-sm font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline"
+            >
+              View All
+            </Link>
+          )}
+        </div>
+
+        {data.continueReading.length === 0 ? (
+          <div className="rounded-2xl bg-white dark:bg-[#131E33] border border-dashed border-[#D7CBB8] dark:border-[#2C4266] p-8 text-center">
+            <p className="font-serif-literary text-base font-semibold text-[#142642] dark:text-[#FAF6EE]">
+              No ongoing reads yet
+            </p>
+            <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1">
+              Open any Filipino novel, poem, or story from Explore Books and your exact reading position will save automatically here.
+            </p>
+            <Link
+              href="/student/explore"
+              className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#142642] dark:bg-[#C68B2C] dark:text-[#0B1322] px-4 py-2 text-xs font-semibold text-white"
+            >
+              Browse Books <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {data.continueReading.map((item) => {
+              const pct = Math.round(Number(item.progress_percent || 0));
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-4 flex gap-4 shadow-xs hover:shadow-md transition-shadow"
+                >
+                  <div className="w-20 aspect-[2/3] rounded-xl overflow-hidden shrink-0">
+                    <BookCoverImage
+                      src={item.cover_url}
+                      title={item.title}
+                      author={item.author}
+                      className="w-full h-full"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#B4781A] dark:text-[#E5A93C]">
+                        {item.genre_name}
+                      </span>
+                      <h3 className="font-serif-literary text-sm font-bold text-[#172030] dark:text-[#F4EFE6] line-clamp-2 mt-0.5">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-[#526074] dark:text-[#9FB0C7] truncate">
+                        {item.author}
+                      </p>
+                      <p className="text-[11px] text-[#526074] dark:text-[#9FB0C7] mt-1.5 line-clamp-1">
+                        Position: {item.last_position_label || `Chapter ${item.current_chapter_number}`}
+                      </p>
+                    </div>
+
+                    <div className="mt-3 space-y-2">
+                      {item.reading_type === "hosted" ? (
+                        <div>
+                          <div className="flex justify-between text-[11px] font-semibold mb-1">
+                            <span>Progress</span>
+                            <span className="text-[#142642] dark:text-[#E5A93C]">{pct}%</span>
+                          </div>
+                          <div className="h-2 rounded-full bg-[#EFE7D8] dark:bg-[#1E2E4A] overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#C68B2C]"
+                              style={{ width: `${Math.max(3, pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                          External Reference
+                        </p>
+                      )}
+
+                      <Link
+                        href={`/read/${item.id}`}
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:text-[#0B1322] py-2 text-xs font-bold text-white transition-colors"
+                      >
+                        Continue Reading <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Recommended Books */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-serif-literary text-xl sm:text-2xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+              Recommended For You
+            </h2>
+            <p className="text-xs sm:text-sm text-[#526074] dark:text-[#9FB0C7]">
+              Selected from your reading history, preferred genres, and recently viewed works.
+            </p>
+          </div>
+          <Link
+            href="/student/explore"
+            className="text-xs sm:text-sm font-semibold text-[#B4781A] dark:text-[#E5A93C] hover:underline"
+          >
+            Explore All
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+          {data.recommendedBooks.map((book) => (
+            <BookCard key={book.id} book={book} />
+          ))}
+        </div>
+      </section>
+
+      {/* Popular & Recently Added */}
+      <section className="grid lg:grid-cols-2 gap-8">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-[#C68B2C]" />
+            <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+              Popular Among Students
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {data.popularBooks.slice(0, 3).map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-[#C68B2C]" />
+            <h2 className="font-serif-literary text-xl font-bold text-[#142642] dark:text-[#FAF6EE]">
+              Recently Added
+            </h2>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {data.recentlyAddedBooks.slice(0, 3).map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
