@@ -470,6 +470,11 @@ const SQLITE_DDL = `
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE INDEX IF NOT EXISTS idx_books_genre ON books(genre_id);
   CREATE INDEX IF NOT EXISTS idx_books_status ON books(publication_status);
   CREATE INDEX IF NOT EXISTS idx_chapters_book ON book_chapters(book_id, chapter_number);
@@ -686,6 +691,11 @@ const POSTGRES_DDL = `
     target_id TEXT DEFAULT '',
     details TEXT DEFAULT '',
     created_at TEXT NOT NULL DEFAULT to_char(timezone('UTC', now()), 'YYYY-MM-DD HH24:MI:SS')
+  );
+
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
   );
 
   CREATE INDEX IF NOT EXISTS idx_books_genre ON books(genre_id);

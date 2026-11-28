@@ -137,8 +137,9 @@ export default function StudentProfilePage() {
       </div>
 
       <form
+        id="profile"
         onSubmit={handleSaveProfile}
-        className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-5 shadow-xs"
+        className="rounded-2xl bg-white dark:bg-[#131E33] border border-[#E5DCCB] dark:border-[#243554] p-6 space-y-5 shadow-xs scroll-mt-24"
       >
         <div className="flex items-center justify-between gap-4 border-b border-[#EFE7D8] dark:border-[#243554] pb-4">
           <div className="flex items-center gap-2">
@@ -236,7 +237,7 @@ export default function StudentProfilePage() {
           </div>
         </div>
 
-        <div>
+        <div id="settings" className="scroll-mt-24">
           <label className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-2">
             Nakatalagang Tema ng Pagbabasa
           </label>

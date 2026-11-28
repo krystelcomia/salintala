@@ -43,6 +43,7 @@ export default function StudentNotificationsPage() {
     });
     if (res.ok) {
       if (payload.markAll) toast("Lahat ng abiso ay minarkahang nabasa na.", "success");
+      window.dispatchEvent(new Event("salintala:notifications-updated"));
       load();
     }
   };
@@ -100,7 +101,9 @@ export default function StudentNotificationsPage() {
                   </div>
                   <p className="text-sm text-[#39485E] dark:text-[#C5D1E2]">{n.message}</p>
                   <p className="text-[11px] text-[#526074] dark:text-[#9FB0C7]">
-                    {new Date(n.created_at + "Z").toLocaleString()}
+                    {new Date(
+                      n.created_at.includes("T") ? n.created_at : n.created_at.replace(" ", "T") + "Z"
+                    ).toLocaleString()}
                   </p>
                 </div>
 

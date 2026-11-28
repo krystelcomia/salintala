@@ -41,6 +41,7 @@ export default function AdminNotificationsPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
+    window.dispatchEvent(new Event("salintala:notifications-updated"));
     load();
   };
 
@@ -143,7 +144,9 @@ export default function AdminNotificationsPage() {
                   <p className="text-sm font-bold">{n.title}</p>
                   <p className="text-xs text-[#39485E] dark:text-[#C5D1E2]">{n.message}</p>
                   <p className="text-[11px] text-[#526074]">
-                    {new Date(n.created_at + "Z").toLocaleString()}
+                    {new Date(
+                      n.created_at.includes("T") ? n.created_at : n.created_at.replace(" ", "T") + "Z"
+                    ).toLocaleString()}
                   </p>
                 </div>
                 {n.link_url && (

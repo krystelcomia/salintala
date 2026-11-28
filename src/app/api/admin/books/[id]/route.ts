@@ -188,7 +188,7 @@ export async function PATCH(
     await notifyAllActiveStudents({
       type: "new_book",
       title: "Bagong Aklat sa SalinTala",
-      message: `"${title}" ni ${author} ay nailathala na at mababsa sa SalinTala.`,
+      message: `"${title}" ni ${author} ay nailathala na at mababasa sa SalinTala.`,
       linkUrl: `/books/${bookId}`,
     });
   }

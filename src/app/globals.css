@@ -60,3 +60,12 @@ body {
 .dark ::-webkit-scrollbar-thumb {
   background: rgba(198, 139, 44, 0.35);
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

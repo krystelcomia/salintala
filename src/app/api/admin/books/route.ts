@@ -270,7 +270,7 @@ export async function POST(request: NextRequest) {
       await notifyAllActiveStudents({
         type: "new_book",
         title: "Bagong Aklat sa SalinTala",
-        message: `"${title}" ni ${author} (${genreRow.name}) ay mababsa na ngayon sa SalinTala.`,
+        message: `"${title}" ni ${author} (${genreRow.name}) ay mababasa na ngayon sa SalinTala.`,
         linkUrl: `/books/${bookId}`,
       });
     }
