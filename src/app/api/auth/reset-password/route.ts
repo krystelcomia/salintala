@@ -62,10 +62,13 @@ export async function POST(request: NextRequest) {
       linkUrl: "/login",
     });
 
-    return Response.json({
-      ok: true,
-      message: "Na-reset na ang iyong password. Maaari ka nang mag-sign in gamit ang bagong password.",
-    });
+    return Response.json(
+      {
+        ok: true,
+        message: "Na-reset na ang iyong password. Maaari ka nang mag-sign in gamit ang bagong password.",
+      },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
   } catch (error) {
     return Response.json(
       { error: error instanceof Error ? error.message : "Failed to reset password." },

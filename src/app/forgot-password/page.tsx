@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
           Pagbawi ng Password
         </h1>
         <p className="text-sm text-[#526074] dark:text-[#9FB0C7] mt-1 leading-relaxed">
-          Ilagay ang iyong nakarehistrong email at ang itinakdang{" "}
+          Ilagay ang iyong nakarehistrong email, username, o ID ng mag-aaral at ang itinakdang{" "}
           <strong className="text-[#142642] dark:text-[#FAF6EE]">6-digit na code sa pagbawi</strong>.
           Ang code na ito ang tanging paraan upang ma-reset ang iyong password.
         </p>
@@ -66,15 +66,16 @@ export default function ForgotPasswordPage() {
               htmlFor="fp-email"
               className="block text-xs font-semibold uppercase tracking-wider text-[#526074] dark:text-[#9FB0C7] mb-1"
             >
-              Nakarehistrong Email
+              Email, Username, o ID ng Mag-aaral
             </label>
             <input
               id="fp-email"
-              type="email"
+              type="text"
               required
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="mag-aaral@paaralan.edu.ph"
+              placeholder="mag-aaral@paaralan.edu.ph, username, o 2026-00123"
               className="w-full rounded-xl border border-[#E5DCCB] dark:border-[#2C4266] bg-[#FAF6EE] dark:bg-[#0E182A] px-4 py-3 text-sm focus:border-[#C68B2C] focus:outline-none"
             />
           </div>

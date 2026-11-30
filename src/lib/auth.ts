@@ -63,7 +63,12 @@ export async function setSessionCookie(token: string, expiresAt: Date, rememberM
     sameSite: "lax",
     path: "/",
     secure: useSecureCookie,
-    ...(rememberMe ? { expires: expiresAt } : {}),
+    ...(rememberMe
+      ? {
+          expires: expiresAt,
+          maxAge: Math.max(60, Math.floor((expiresAt.getTime() - Date.now()) / 1000)),
+        }
+      : {}),
   });
 }
 

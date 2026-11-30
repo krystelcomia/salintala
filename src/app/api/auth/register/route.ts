@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
         message:
           "Matagumpay na nagawa ang iyong account at handa na itong gamitin. Mangyaring mag-sign in sa pormularyo ng pag-login upang mabuksan ang iyong dashboard.",
       },
-      { status: 201 }
+      { status: 201, headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
   } catch (error) {
     return Response.json(

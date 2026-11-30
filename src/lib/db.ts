@@ -98,19 +98,26 @@ export function utcMinutesAgo(minutes: number): string {
 }
 
 export function hashPassword(password: string): string {
+  const normalized = password.normalize("NFC");
   const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  const derived = crypto.scryptSync(normalized, salt, 64).toString("hex");
   return `${salt}:${derived}`;
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  const parts = storedHash.split(":");
-  if (parts.length !== 2) return false;
-  const [salt, originalHex] = parts;
-  const derived = crypto.scryptSync(password, salt, 64);
-  const original = Buffer.from(originalHex, "hex");
-  if (derived.length !== original.length) return false;
-  return crypto.timingSafeEqual(derived, original);
+  try {
+    const normalized = password.normalize("NFC");
+    const parts = storedHash.split(":");
+    if (parts.length !== 2) return false;
+    const [salt, originalHex] = parts;
+    if (!salt || !originalHex) return false;
+    const derived = crypto.scryptSync(normalized, salt, 64);
+    const original = Buffer.from(originalHex, "hex");
+    if (derived.length !== original.length) return false;
+    return crypto.timingSafeEqual(derived, original);
+  } catch {
+    return false;
+  }
 }
 
 type SqlParam = string | number | null;
@@ -207,12 +214,35 @@ function getSqliteInstance(): SQLiteInstance {
 
 function getPgPool(): Pool {
   if (!globalForDb.__salintalaPgPool) {
-    globalForDb.__salintalaPgPool = new Pool({
+    const pool = new Pool({
       connectionString: getPostgresUrl(),
       max: 10,
+      idleTimeoutMillis: 20000,
+      connectionTimeoutMillis: 10000,
     });
+    pool.on("error", () => {
+      globalForDb.__salintalaPgPool = undefined;
+    });
+    globalForDb.__salintalaPgPool = pool;
   }
   return globalForDb.__salintalaPgPool;
+}
+
+function isTransientPgError(err: unknown): boolean {
+  const msg = err instanceof Error ? `${err.name} ${err.message}` : String(err);
+  return /ECONNRESET|ETIMEDOUT|EPIPE|Connection terminated|socket hang up|WebSocket|fetch failed/i.test(
+    msg
+  );
+}
+
+async function withPgRetry<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!isTransientPgError(err)) throw err;
+    globalForDb.__salintalaPgPool = undefined;
+    return fn();
+  }
 }
 
 function makeSqliteRunner(db: SQLiteInstance): DbRunner {
@@ -237,13 +267,17 @@ function makeSqliteRunner(db: SQLiteInstance): DbRunner {
 }
 
 function makePgRunner(client: Pool | PoolClient): DbRunner {
+  const isRootPool = client instanceof Pool;
+  const execQuery = async <R>(op: () => Promise<R>): Promise<R> =>
+    isRootPool ? withPgRetry(op) : op();
+
   return {
     async all<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []) {
-      const res = await client.query(toPgPlaceholders(sql), params);
+      const res = await execQuery(() => client.query(toPgPlaceholders(sql), params));
       return res.rows as T[];
     },
     async get<T = Record<string, unknown>>(sql: string, params: SqlParam[] = []) {
-      const res = await client.query(toPgPlaceholders(sql), params);
+      const res = await execQuery(() => client.query(toPgPlaceholders(sql), params));
       return res.rows[0] as T | undefined;
     },
     async run(sql: string, params: SqlParam[] = [], opts?: { returningId?: boolean }) {
@@ -251,7 +285,7 @@ function makePgRunner(client: Pool | PoolClient): DbRunner {
       if (opts?.returningId && !/\bRETURNING\b/i.test(pgSql)) {
         pgSql = `${pgSql} RETURNING id`;
       }
-      const res = await client.query(pgSql, params);
+      const res = await execQuery(() => client.query(pgSql, params));
       const insertedId = res.rows?.[0]?.id ? Number(res.rows[0].id) : 0;
       return {
         lastInsertRowid: insertedId,
@@ -259,7 +293,7 @@ function makePgRunner(client: Pool | PoolClient): DbRunner {
       };
     },
     async exec(sql: string) {
-      await client.query(sql);
+      await execQuery(() => client.query(sql));
     },
   };
 }

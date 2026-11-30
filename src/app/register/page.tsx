@@ -168,8 +168,12 @@ export default function RegisterPage() {
               </h3>
               <p className="text-sm leading-relaxed">
                 Matagumpay na nairehistro ang account para kay{" "}
-                <strong>{createdAccount.full_name}</strong> (@{createdAccount.username} •{" "}
-                {createdAccount.email}).
+                <strong>{createdAccount.full_name}</strong>.
+              </p>
+              <p className="text-xs leading-relaxed">
+                Maaari kang mag-sign in gamit ang alinman sa:{" "}
+                <strong>{createdAccount.email}</strong>, <strong>{createdAccount.username}</strong>
+                , o <strong>{createdAccount.student_id}</strong>.
               </p>
               <p className="text-sm leading-relaxed">
                 Upang mabuksan ang iyong dashboard ng mag-aaral, mangyaring mag-sign in gamit ang
@@ -189,7 +193,7 @@ export default function RegisterPage() {
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
-              href="/login?created=1"
+              href={`/login?created=1&identifier=${encodeURIComponent(createdAccount.email)}`}
               className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#142642] hover:bg-[#1E3A5F] dark:bg-[#C68B2C] dark:hover:bg-[#B4781A] dark:text-[#0B1322] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors"
             >
               <LogIn className="w-4 h-4" />
@@ -226,8 +230,10 @@ export default function RegisterPage() {
                 </label>
                 <input
                   id="fullName"
+                  name="fullName"
                   type="text"
                   required
+                  autoComplete="name"
                   value={form.fullName}
                   onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                   placeholder="Juan Dela Cruz"
@@ -243,8 +249,10 @@ export default function RegisterPage() {
                 </label>
                 <input
                   id="studentId"
+                  name="studentId"
                   type="text"
                   required
+                  autoComplete="off"
                   value={form.studentId}
                   onChange={(e) => setForm({ ...form, studentId: e.target.value })}
                   placeholder="2026-00123"
@@ -263,8 +271,10 @@ export default function RegisterPage() {
                 </label>
                 <input
                   id="email"
+                  name="email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="juan@paaralan.edu.ph"
@@ -280,8 +290,10 @@ export default function RegisterPage() {
                 </label>
                 <input
                   id="username"
+                  name="username"
                   type="text"
                   required
+                  autoComplete="username"
                   value={form.username}
                   onChange={(e) => setForm({ ...form, username: e.target.value })}
                   placeholder="juandelacruz"

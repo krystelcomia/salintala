@@ -7,13 +7,16 @@ import { isValidRecoveryCode, sanitizeSingleLine } from "@/lib/sanitize";
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const rawIdentifier = sanitizeSingleLine(body.email, 160);
+    const rawIdentifier = sanitizeSingleLine(body.identifier ?? body.email, 160);
     const identifierLower = rawIdentifier.toLowerCase();
+    const usernameLookup = identifierLower.replace(/^@+/, "");
+    const identifierUpper = rawIdentifier.toUpperCase();
+    const compactStudentIdUpper = rawIdentifier.replace(/\s+/g, "").toUpperCase();
     const recoveryCode = sanitizeSingleLine(body.recoveryCode, 12);
 
     if (!identifierLower || !recoveryCode) {
       return Response.json(
-        { error: "Pakilagay ang iyong nakarehistrong email at 6-digit na code sa pagbawi." },
+        { error: "Pakilagay ang iyong nakarehistrong email, username, o ID ng mag-aaral at 6-digit na code sa pagbawi." },
         { status: 400 }
       );
     }
@@ -34,13 +37,18 @@ export async function POST(request: NextRequest) {
       `SELECT id, email, status, recovery_code_hash
        FROM users
        WHERE LOWER(email) = ?
+          OR LOWER(username) = ?
+          OR (
+            student_id IS NOT NULL
+            AND (UPPER(student_id) = ? OR REPLACE(UPPER(student_id), ' ', '') = ?)
+          )
        LIMIT 1`,
-      [identifierLower]
+      [identifierLower, usernameLookup, identifierUpper, compactStudentIdUpper]
     );
 
     if (!user) {
       return Response.json(
-        { error: "Walang natagpuang account para sa nakalagay na email." },
+        { error: "Walang natagpuang account para sa nakalagay na email, username, o ID." },
         { status: 404 }
       );
     }
@@ -69,12 +77,15 @@ export async function POST(request: NextRequest) {
       [user.id, tokenHash, expiresAt]
     );
 
-    return Response.json({
-      ok: true,
-      message: "Naberipika ang iyong 6-digit na code sa pagbawi. Magtakda ng bagong password sa loob ng 30 minuto.",
-      resetUrl: `/reset-password?token=${rawToken}`,
-      token: rawToken,
-    });
+    return Response.json(
+      {
+        ok: true,
+        message: "Naberipika ang iyong 6-digit na code sa pagbawi. Magtakda ng bagong password sa loob ng 30 minuto.",
+        resetUrl: `/reset-password?token=${rawToken}`,
+        token: rawToken,
+      },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
   } catch (error) {
     return Response.json(
       { error: error instanceof Error ? error.message : "Nabigo ang pagbawi ng password." },
